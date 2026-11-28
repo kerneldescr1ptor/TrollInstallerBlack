@@ -1,4 +1,4 @@
-# TrollInstallerDark — TrollStore installer for iOS 14.0-17.3.1
+# TrollInstallerDark — TrollStore installer for iOS 17.0-17.3.1
 
 TheosWin port / Windows-native rebuild.
 
