@@ -1,6 +1,8 @@
 # TrollInstallerDark — TheosWin Rebuild (Technical Report)
 
-**Repository owner:** Tweakinject  
+**Repository:** https://github.com/kerneldescr1ptor/TrollInstallerDark  
+**Release:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.0.0  
+**Developed by:** Tweakinject  
 **Co-author:** Malcev Demid  
 **Reverse engineering and automation:** OpenCode  
 **Additional contribution:** empire took part in the work and actively assisted throughout the development, testing and debugging process.

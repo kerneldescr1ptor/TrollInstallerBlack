@@ -1,5 +1,8 @@
 # TrollInstallerDark — TheosWin port
 
+Repository: https://github.com/kerneldescr1ptor/TrollInstallerDark  
+Release with verified IPA: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.0.0
+
 This folder is the Objective-C/UIKit rebuild of TrollInstallerDark using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit imports from Swift on Windows.
 
 ## Build
