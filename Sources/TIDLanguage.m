@@ -31,7 +31,7 @@ static NSString *const kTIDLanguageDefaultsKey = @"TIDLanguageIdentifier";
     dispatch_once(&onceToken, ^{
         strings = @{
             @"title": @"TrollInstallerDark",
-            @"subtitle": @"Based on TrollInstallerX By Alfie CG",
+            @"subtitle": @"TrollStore installer for iOS 14.0-17.3.1",
             @"madeBy": @"made by Tweakinject and by Malcev Demid with Reverse engeenering and OpenCode",
             @"empire": @"by empire",
             @"empireCredit": @"empire took part and actively helped throughout this work.",
@@ -78,7 +78,7 @@ static NSString *const kTIDLanguageDefaultsKey = @"TIDLanguageIdentifier";
     dispatch_once(&onceToken, ^{
         strings = @{
             @"title": @"TrollInstallerDark",
-            @"subtitle": @"Based on TrollInstallerX By Alfie CG",
+            @"subtitle": @"Установщик TrollStore для iOS 14.0-17.3.1",
             @"madeBy": @"made by Tweakinject and by Malcev Demid with Reverse engeenering and OpenCode",
             @"empire": @"by empire",
             @"empireCredit": @"empire принял участие и активно помогал на протяжении всей работы.",

@@ -1,4 +1,6 @@
-# TrollInstallerDark — TheosWin port
+# TrollInstallerDark — TrollStore installer for iOS 14.0-17.3.1
+
+TheosWin port / Windows-native rebuild.
 
 Repository: https://github.com/kerneldescr1ptor/TrollInstallerDark  
 Release with verified IPA: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.0.0
@@ -125,5 +127,5 @@ A strict English technical report intended for GitHub is in `docs/GITHUB_POST.md
 Verified IPA SHA-256 for the current build:
 
 ```text
-016CAD6A20FB77B33C5E2B24582BC1CAFB62CFB294ACB186C4B5C5C0C2E56B2D
+24CCA957A365862FC67AE1C68A8D4004A5D4D3C9621BE8083DECC7E5C113DA6B
 ```

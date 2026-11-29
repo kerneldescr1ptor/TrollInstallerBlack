@@ -1,4 +1,6 @@
-# TrollInstallerDark — TheosWin Rebuild (Technical Report)
+# TrollInstallerDark — TrollStore installer for iOS 14.0-17.3.1
+
+TheosWin rebuild — technical report.
 
 **Repository:** https://github.com/kerneldescr1ptor/TrollInstallerDark  
 **Release:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.0.0  
@@ -46,7 +48,7 @@ The packer produces `packages/TrollInstallerDark.ipa` with a valid bundle identi
 The verified IPA SHA-256 for the build described by this report is:
 
 ```text
-016CAD6A20FB77B33C5E2B24582BC1CAFB62CFB294ACB186C4B5C5C0C2E56B2D
+24CCA957A365862FC67AE1C68A8D4004A5D4D3C9621BE8083DECC7E5C113DA6B
 ```
 
 Every rebuilt IPA must be verified again because the hash changes with each source modification.
