@@ -125,8 +125,11 @@ by empire
 The Credits screen also states:
 
 ```text
+Based on TrollInstallerX by Alfie CG
 empire took part and actively helped throughout this work.
 ```
+
+The official TrollInstallerDark is derived from the installer architecture of **TrollInstallerX**, originally developed by **Alfie CG**. That upstream project is the source of the original design followed by this rebuild.
 
 ## Language switch
 
@@ -139,5 +142,5 @@ A strict English technical report intended for GitHub is in `docs/GITHUB_POST.md
 Verified IPA SHA-256 for the current build:
 
 ```text
-24CCA957A365862FC67AE1C68A8D4004A5D4D3C9621BE8083DECC7E5C113DA6B
+4F7C7B0363EDC66B0869F16184053B8E49287A82138177C5FDC5110242D6E91C
 ```

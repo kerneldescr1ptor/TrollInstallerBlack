@@ -258,7 +258,7 @@
 
 - (void)showCredits
 {
-	NSString *credits = [NSString stringWithFormat:@"forcequit, alfiecg24, opa334, Kaspersky, wh1te4ever, xina520, staturnz, DTCalabro, felix-pb, kok3shidoll, Zhuowei, dhinakg, aaronp613, JJTech, rooootdev (lara)\n\n%@\n%@\n%@",
+	NSString *credits = [NSString stringWithFormat:@"Based on TrollInstallerX by Alfie CG\n\nforcequit, alfiecg24, opa334, Kaspersky, wh1te4ever, xina520, staturnz, DTCalabro, felix-pb, kok3shidoll, Zhuowei, dhinakg, aaronp613, JJTech, rooootdev (lara)\n\n%@\n%@\n%@",
 	                     TIDLocalized(@"madeBy"), TIDLocalized(@"empire"), TIDLocalized(@"empireCredit")];
 	UIAlertController *alert = [UIAlertController alertControllerWithTitle:TIDLocalized(@"creditsTitle") message:credits preferredStyle:UIAlertControllerStyleAlert];
 	[alert addAction:[UIAlertAction actionWithTitle:TIDLocalized(@"ok") style:UIAlertActionStyleDefault handler:nil]];

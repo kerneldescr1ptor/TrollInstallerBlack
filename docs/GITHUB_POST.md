@@ -48,7 +48,7 @@ The packer produces `packages/TrollInstallerDark.ipa` with a valid bundle identi
 The verified IPA SHA-256 for the build described by this report is:
 
 ```text
-24CCA957A365862FC67AE1C68A8D4004A5D4D3C9621BE8083DECC7E5C113DA6B
+4F7C7B0363EDC66B0869F16184053B8E49287A82138177C5FDC5110242D6E91C
 ```
 
 Every rebuilt IPA must be verified again because the hash changes with each source modification.
@@ -169,6 +169,7 @@ Technical status: real-device verification is still in progress; an unexplained 
 - **Malcev Demid** — co-author, reverse engineering.
 - **OpenCode** — reverse engineering assistance, automation, diagnostics pipeline.
 - **empire** — took part in the work and actively helped during development, testing and debugging.
+- **Alfie CG** — original developer of TrollInstallerX; the official TrollInstallerDark is derived from his installer architecture.
 - **rooootdev (lara)** — DarkSword exploit and kernel primitives.
 - **opa334 / Dopamine** — privilege escalation design reference.
 - Additional upstream contributors are listed in the in-app Credits screen and in the README.
