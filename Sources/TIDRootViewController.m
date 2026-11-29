@@ -98,7 +98,7 @@
 	self.logView.font = [UIFont fontWithName:@"Menlo" size:11] ?: [UIFont systemFontOfSize:11];
 	self.logView.editable = NO;
 	self.logView.layer.cornerRadius = 10;
-	self.logView.text = [TIDLogger sharedLogger].text;
+	self.logView.text = [TIDLogger sharedLogger].userText;
 	[self.view addSubview:self.logView];
 
 	self.creditsButton = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -192,7 +192,8 @@
 
 - (void)loggerDidUpdate
 {
-	self.logView.text = [TIDLogger sharedLogger].text;
+	// Short progress on screen; full technical log stays in Diagnostics.
+	self.logView.text = [TIDLogger sharedLogger].userText;
 	[self.logView scrollRectToVisible:CGRectMake(0, self.logView.contentSize.height - 1, 1, 1) animated:NO];
 }
 

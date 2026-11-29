@@ -18,6 +18,13 @@ static NSArray<NSString *> *TIDKnownStages(void)
 			@"darksword-ok",
 			@"pac-ok",
 			@"pe-start",
+			@"pe-check-version",
+			@"pe-check-offsets",
+			@"pe-resolve-proc",
+			@"pe-read-proc-ro",
+			@"pe-read-ucred",
+			@"pe-read-label",
+			@"pe-read-sandbox-slot",
 			@"pe-validated-before-writes",
 			@"writing-ucred-block1",
 			@"ucred-block1-ok",
@@ -207,6 +214,12 @@ static NSArray<NSString *> *TIDKnownStages(void)
 	    [stage isEqualToString:@"pe-label-cleared"] ||
 	    [stage isEqualToString:@"pe-validated-before-writes"]) {
 		return TIDLocalized(@"errKernelWrite");
+	}
+	if ([stage isEqualToString:@"pe-check-version"] || [stage isEqualToString:@"pe-check-offsets"] ||
+	    [stage isEqualToString:@"pe-resolve-proc"] || [stage isEqualToString:@"pe-read-proc-ro"] ||
+	    [stage isEqualToString:@"pe-read-ucred"] || [stage isEqualToString:@"pe-read-label"] ||
+	    [stage isEqualToString:@"pe-read-sandbox-slot"]) {
+		return TIDLocalized(@"errKernelRead");
 	}
 	if ([stage isEqualToString:@"darksword-ok"] || [stage isEqualToString:@"pac-ok"] || [stage isEqualToString:@"pe-start"]) {
 		return TIDLocalized(@"errBeforeWrite");

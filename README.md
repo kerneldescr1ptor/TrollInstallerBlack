@@ -3,7 +3,8 @@
 TheosWin port / Windows-native rebuild.
 
 Repository: https://github.com/kerneldescr1ptor/TrollInstallerDark  
-Release with verified IPA v1.1.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.1.0
+Release with verified IPA v1.2.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.2.0  
+Previous release v1.1.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.1.0
 
 This folder is the Objective-C/UIKit rebuild of TrollInstallerDark using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit imports from Swift on Windows.
 
@@ -36,7 +37,7 @@ packages/TrollInstallerDark.ipa
 
 The package published in `packages/TrollInstallerDark.ipa` is the current beta build. Installation is performed directly on the device; no macOS host and no Xcode installation are involved.
 
-1. **Prepare the device.** Use an iPhone or iPad on iOS **17.0 - 17.3.1**. This is the only range where the included DarkSword exploit, PAC setup and privilege-escalation chain are active. The interface also displays iOS 14.0 - 17.3.1 for compatibility with the original project, but the 14.0 - 16.6.1 range requires the kfd/landa backend from the Xcode build and is not functional here.
+1. **Prepare the device.** Use an iPhone or iPad on iOS **17.0 - 17.3.1**. This is the only supported range: it is advertised in the interface, enforced by `TIDDevice.isSupported`, and set as `MinimumOSVersion` in `Info.plist`. Older versions are rejected before any exploit code runs; the kfd/landa backend from the Xcode project is not part of this port.
 2. **Sideload the IPA.** Install `TrollInstallerDark.ipa` with a developer certificate, AltStore, SideStore, TrollStore, or another installation method available on the device. The bundle identifier is `com.tweakinject.trollinstallerdark`.
 3. **Optional diagnostics bridge.** If automatic log forwarding is required, start `autofix_bridge.py` on the computer and make sure the device can reach the configured endpoints. Logs are always written locally to `Documents/TIDAutoFix.log` even when the bridge is unreachable.
 4. **Launch the installer.** Open the app and select **English** or **Russian** with the language button if the interface is not in the desired language.
@@ -145,10 +146,10 @@ A strict English technical report intended for GitHub is in `docs/GITHUB_POST.md
 
 A Russian translation for GitHub is in `docs/GITHUB_POST_RU.md`. It mirrors the English report and includes the same table of components with known problems.
 
-Release notes for v1.1.0 are in `docs/RELEASE_v1.1.0.md`. This release contains real code-level changes in the diagnostics pipeline and UI logic, not only renames or wording edits.
+Release notes for v1.1.0 are in `docs/RELEASE_v1.1.0.md` and for v1.2.0 in `docs/RELEASE_v1.2.0.md`. v1.2.0 removes the diagnostic launchd kernel walk from the PE-start path, guards a missing PAC gadget, adds read-stage markers, and switches the user-facing log to compact Dopamine-style progress with precise error text.
 
 Verified IPA SHA-256 for the current build:
 
 ```text
-6BD9F4AE17F15F1A825EAED9A995D9AEDDE6AC0FB4F15BB1F344A897E29FA432
+C689B476B7DF7922ED36BF7D8C402D40E98F9A24242EBE629BAE7ED9D83D57FA
 ```

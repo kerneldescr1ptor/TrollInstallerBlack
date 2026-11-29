@@ -36,7 +36,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>TrollInstallerDark sends install logs to the build computer on the local network so they can be analyzed and fixed automatically.</string>
 	<key>MinimumOSVersion</key>
-	<string>14.0</string>
+	<string>17.0</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiresFullScreen</key>

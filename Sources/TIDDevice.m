@@ -26,8 +26,8 @@
 	sysctlbyname("hw.cpusubtype", &subtype, &len, NULL, 0);
 	_arm64e = (subtype == CPU_SUBTYPE_ARM64E);
 
-	// Interface support window requested for this rebuild: 14.0 - 17.3.1
-	_isSupported = [self atLeastMajor:14 minor:0 patch:0] && !([self atLeastMajor:17 minor:3 patch:2]);
+	// The only functional range in this TheosWin port: DarkSword covers 17.0 - 17.3.1.
+	_isSupported = [self atLeastMajor:17 minor:0 patch:0] && !([self atLeastMajor:17 minor:3 patch:2]);
 	_supportsLaraDarkSword = [self atLeastMajor:17 minor:0 patch:0] && !([self atLeastMajor:17 minor:3 patch:2]);
 
 	// model identifier is resolved lazily in -modelIdentifier

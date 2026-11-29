@@ -61,13 +61,6 @@ static void TIDPELog(NSString *format, ...)
 	NSString *message = [[NSString alloc] initWithFormat:format arguments:arguments];
 	va_end(arguments);
 	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"[pe] %@", message]];
-	if ([message rangeOfString:@"refusing"].location != NSNotFound ||
-	    [message rangeOfString:@"failed"].location != NSNotFound ||
-	    [message rangeOfString:@"aborted"].location != NSNotFound ||
-	    [message rangeOfString:@"invalid"].location != NSNotFound ||
-	    [message rangeOfString:@"not writable"].location != NSNotFound) {
-		[[TIDRecovery shared] setError:message];
-	}
 }
 
 static void TIDFlushNow(void);
@@ -95,6 +88,20 @@ static void TIDFlushNow(void)
 	[[TIDLogger sharedLogger] flushSync];
 }
 
+// Every failure goes through one place: the on-screen line states the exact
+// stage and the exact reason, the recovery record stores the same text, and
+// the technical log keeps the address/value that caused it.
+static BOOL TIDPEFail(NSString *stage, NSString *reason)
+{
+	TIDPELog(@"ERROR at %@: %@", stage.length ? stage : @"kernel-write", reason);
+	if (stage.length) [[TIDRecovery shared] setStage:stage detail:reason];
+	else [[TIDRecovery shared] setDetail:reason];
+	[[TIDRecovery shared] setError:reason];
+	[[TIDLogger sharedLogger] userError:[NSString stringWithFormat:@"PE failed at %@: %@", stage, reason]];
+	TIDFlushNow();
+	return NO;
+}
+
 static bool TIDIsKernelPointer(uint64_t address)
 {
 	return address > VM_MIN_KERNEL_ADDRESS && address < VM_MAX_KERNEL_ADDRESS;
@@ -110,9 +117,8 @@ static BOOL TIDWrite32Checked(uint64_t address, uint32_t value, const char *name
 	ds_kwrite32(address, value);
 	uint32_t actual = ds_kread32(address);
 	if (actual != value) {
-		TIDPELog(@"write failed: %s at 0x%llx wanted 0x%x got 0x%x", name,
-		         (unsigned long long)address, value, actual);
-		return NO;
+		return TIDPEFail(@"", [NSString stringWithFormat:@"write %s failed at 0x%llx: wanted 0x%x readback 0x%x",
+		                      name, (unsigned long long)address, value, actual]);
 	}
 	TIDPELog(@"write 32 %s verified at 0x%llx: 0x%x -> 0x%x", name,
 	         (unsigned long long)address, before, actual);
@@ -127,9 +133,9 @@ static BOOL TIDWrite64Checked(uint64_t address, uint64_t value, const char *name
 	ds_kwrite64(address, value);
 	uint64_t actual = ds_kread64(address);
 	if (actual != value) {
-		TIDPELog(@"write failed: %s at 0x%llx wanted 0x%llx got 0x%llx", name,
-		         (unsigned long long)address, (unsigned long long)value, (unsigned long long)actual);
-		return NO;
+		return TIDPEFail(@"", [NSString stringWithFormat:@"write %s failed at 0x%llx: wanted 0x%llx readback 0x%llx",
+		                      name, (unsigned long long)address,
+		                      (unsigned long long)value, (unsigned long long)actual]);
 	}
 	TIDPELog(@"write 64 %s verified at 0x%llx: 0x%llx -> 0x%llx", name,
 	         (unsigned long long)address, (unsigned long long)before, (unsigned long long)actual);
@@ -163,9 +169,8 @@ static BOOL TIDWriteUcredBlock(uint64_t ucred, uint32_t base, const uint32_t *re
 	for (size_t i = 0; i < count; i++) {
 		uint32_t actual = ds_kread32(ucred + base + relativeOffsets[i]);
 		if (actual != 0) {
-			TIDPELog(@"write failed: %s at 0x%x wanted 0 got 0x%x", name,
-			         base + relativeOffsets[i], actual);
-			return NO;
+			return TIDPEFail(@"", [NSString stringWithFormat:@"%s write failed at ucred+0x%x: wanted 0 readback 0x%x",
+			                      name, base + relativeOffsets[i], actual]);
 		}
 	}
 	TIDPELog(@"block %s verified at 0x%llx after=%@", name,
@@ -240,18 +245,22 @@ uint64_t TIDFindLaunchdProc(void)
 BOOL TIDAcquireRootAndUnsandbox(void)
 {
 	// Never patch on an unsupported firmware: wrong offsets can panic the kernel.
+	TIDStage(@"pe-check-version");
 	BOOL supportedVersion = SYSTEM_VERSION_GREATER_THAN_OR_EQUAL_TO(@"17.0") &&
 	                        !SYSTEM_VERSION_GREATER_THAN_OR_EQUAL_TO(@"17.3.2");
 	if (!supportedVersion) {
-		TIDPELog(@"refusing to patch: iOS %@ is outside 17.0 - 17.3.1", [UIDevice currentDevice].systemVersion);
-		return NO;
+		return TIDPEFail(@"pe-check-version", [NSString stringWithFormat:@"iOS %@ is outside 17.0 - 17.3.1",
+		                                      [UIDevice currentDevice].systemVersion]);
 	}
 
 	// Require Lara's patchfound offsets. Never guess them for a kernel write.
+	TIDStage(@"pe-check-offsets");
 	if (!off_proc_p_proc_ro || !off_proc_ro_p_ucred || !off_ucred_cr_label ||
 	    !off_proc_p_flag || !off_proc_p_pid) {
-		TIDPELog(@"refusing to patch: kernel offsets are incomplete");
-		return NO;
+		return TIDPEFail(@"pe-check-offsets", [NSString stringWithFormat:
+		    @"Lara offsets incomplete (proc_ro=0x%x ucred=0x%x label=0x%x flag=0x%x pid=0x%x)",
+		    off_proc_p_proc_ro, off_proc_ro_p_ucred, off_ucred_cr_label,
+		    off_proc_p_flag, off_proc_p_pid]);
 	}
 
 	TIDPELog(@"%@: two ucred block writes + one label write, no proc_ro/platformization writes", kTIDPEVersion);
@@ -270,25 +279,31 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	// device reboots during the patch, the bridge still has the diagnostics.
 	TIDFlushNow();
 
-	// Diagnostic only.
-	TIDFindLaunchdProc();
+	// The old code walked the whole process list here to find launchd. That
+	// walk is diagnostic only and reads many kernel objects before the patch;
+	// with a marginal PAC gadget it can panic right after "pe-start". It is
+	// removed from the active path. No launchd ucred is ever stolen.
+	TIDPELog(@"launchd walk skipped: not needed for direct ucred patch");
 
+	TIDStage(@"pe-resolve-proc");
 	uint64_t proc = ds_get_our_proc();
 	if (!TIDIsKernelPointer(proc)) proc = ourproc();
 	if (!TIDIsKernelPointer(proc)) proc = procbypid(getpid());
 	if (!TIDIsKernelPointer(proc)) {
-		TIDPELog(@"refusing to patch: failed to resolve our proc");
-		TIDFlushNow();
-		return NO;
+		return TIDPEFail(@"pe-resolve-proc", [NSString stringWithFormat:
+		    @"cannot resolve our proc: pid=%d base=0x%llx", getpid(),
+		    (unsigned long long)ds_get_kernel_base()]);
 	}
-	if (ds_kread32(proc + off_proc_p_pid) != (uint32_t)getpid()) {
-		TIDPELog(@"refusing to patch: proc does not match our pid");
-		TIDFlushNow();
-		return NO;
+	uint32_t kernelPid = ds_kread32(proc + off_proc_p_pid);
+	if (kernelPid != (uint32_t)getpid()) {
+		return TIDPEFail(@"pe-resolve-proc", [NSString stringWithFormat:
+		    @"proc pid mismatch: kernel=%u user=%d proc=0x%llx",
+		    kernelPid, getpid(), (unsigned long long)proc]);
 	}
 
 	// Dopamine proc_ucred() uses plain PAC-stripped pointers. SMR-decoding them
 	// can point at the wrong object on iOS 17.
+	TIDStage(@"pe-read-proc-ro");
 	uint64_t procRO = ds_kreadptr(proc + off_proc_p_proc_ro);
 	if (!TIDIsKernelPointer(procRO)) {
 		uint64_t smrProcRO = ds_kreadsmrptr(proc + off_proc_p_proc_ro);
@@ -296,11 +311,13 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 		if (TIDIsKernelPointer(smrProcRO)) procRO = smrProcRO;
 	}
 	if (!TIDIsKernelPointer(procRO)) {
-		TIDPELog(@"refusing to patch: invalid proc_ro");
-		TIDFlushNow();
-		return NO;
+		return TIDPEFail(@"pe-read-proc-ro", [NSString stringWithFormat:
+		    @"invalid proc_ro pointer 0x%llx at proc+0x%x (valid 0x%llx-0x%llx)",
+		    (unsigned long long)procRO, off_proc_p_proc_ro,
+		    (unsigned long long)VM_MIN_KERNEL_ADDRESS, (unsigned long long)VM_MAX_KERNEL_ADDRESS]);
 	}
 
+	TIDStage(@"pe-read-ucred");
 	uint64_t ucred = ds_kreadptr(procRO + off_proc_ro_p_ucred);
 	uint64_t laraUcred = sbx_ucredbyproc(proc);
 	TIDPELog(@"ucred candidates: dopamine=0x%llx lara=0x%llx",
@@ -308,9 +325,9 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	if (!TIDIsKernelPointer(ucred)) ucred = laraUcred;
 	if (!TIDIsKernelPointer(ucred)) ucred = ds_kreadsmrptr(procRO + off_proc_ro_p_ucred);
 	if (!TIDIsKernelPointer(ucred)) {
-		TIDPELog(@"refusing to patch: invalid ucred");
-		TIDFlushNow();
-		return NO;
+		return TIDPEFail(@"pe-read-ucred", [NSString stringWithFormat:
+		    @"invalid ucred pointer 0x%llx at proc_ro+0x%x",
+		    (unsigned long long)ucred, off_proc_ro_p_ucred]);
 	}
 
 	// Strongest possible guard that we found OUR ucred: its uid must match
@@ -319,27 +336,28 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	int32_t beforeGid = (int32_t)ds_kread32(ucred + TID_UCRED_RGID);
 	int32_t userUid = (int32_t)getuid();
 	if (beforeUid <= 0 || beforeUid > 65535 || beforeUid != userUid) {
-		TIDPELog(@"refusing to patch: ucred uid %d does not match getuid() %d",
-		         (int)beforeUid, (int)userUid);
-		TIDFlushNow();
-		return NO;
+		return TIDPEFail(@"pe-read-ucred", [NSString stringWithFormat:
+		    @"ucred uid %d does not match getuid() %d (ucred=0x%llx)",
+		    (int)beforeUid, (int)userUid, (unsigned long long)ucred]);
 	}
 
+	TIDStage(@"pe-read-label");
 	uint64_t label = ds_kreadptr(ucred + TID_UCRED_LABEL);
 	if (!TIDIsKernelPointer(label)) label = ds_kreadsmrptr(ucred + TID_UCRED_LABEL);
 	if (!TIDIsKernelPointer(label)) {
-		TIDPELog(@"refusing to patch: invalid MAC label");
-		TIDFlushNow();
-		return NO;
+		return TIDPEFail(@"pe-read-label", [NSString stringWithFormat:
+		    @"invalid MAC label pointer 0x%llx at ucred+0x%x",
+		    (unsigned long long)label, TID_UCRED_LABEL]);
 	}
 
+	TIDStage(@"pe-read-sandbox-slot");
 	uint64_t sandboxBefore = ds_kread64(label + TID_LABEL_SANDBOX_SLOT);
 	BOOL plausibleSandbox = TIDIsKernelPointer(sandboxBefore) ||
 	                        sandboxBefore == 0 || sandboxBefore == (uint64_t)-1;
 	if (!plausibleSandbox) {
-		TIDPELog(@"refusing to patch: implausible sandbox slot 0x%llx", (unsigned long long)sandboxBefore);
-		TIDFlushNow();
-		return NO;
+		return TIDPEFail(@"pe-read-sandbox-slot", [NSString stringWithFormat:
+		    @"implausible sandbox slot 0x%llx at label+0x%x",
+		    (unsigned long long)sandboxBefore, TID_LABEL_SANDBOX_SLOT]);
 	}
 
 	TIDPELog(@"validated: proc=0x%llx proc_ro=0x%llx ucred=0x%llx label=0x%llx uid=%d gid=%d sandboxBefore=0x%llx",
@@ -396,7 +414,8 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	// not needed for uid 0 or for TrollStore installation.
 
 	if (getuid() != 0 || getgid() != 0) {
-		TIDPELog(@"root verification failed: uid=%d gid=%d", getuid(), getgid());
+		TIDPEFail(@"pe-ucred-root-ok", [NSString stringWithFormat:
+		    @"root verification failed: uid=%d gid=%d", getuid(), getgid()]);
 		goto fail;
 	}
 
@@ -417,11 +436,14 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	TIDPELog(@"sandbox probe path=%s fd=%d errno=%d (%s): %@",
 	         probePath, fd, probeErrno, strerror(probeErrno), fd >= 0 ? @"writable" : @"not writable");
 	if (fd < 0) {
-		TIDPELog(@"aborting before TrollStore install: sandbox still active");
+		TIDPEFail(@"pe-label-cleared", [NSString stringWithFormat:
+		    @"sandbox still active: open(%s) errno=%d (%s)",
+		    probePath, probeErrno, strerror(probeErrno)]);
 		goto fail;
 	}
 
 	TIDStage(@"pe-done-unsandboxed");
+	[[TIDLogger sharedLogger] userSuccess:@"Root acquired, sandbox removed"];
 	TIDPELog(@"root acquired safely by direct ucred patch (uid=0 gid=0)");
 	TIDPELog(@"final PE state: uid=%d gid=%d sandbox=cleared platformization=skipped csflags=untouched", getuid(), getgid());
 	TIDRemoveKernelWriteObserver();

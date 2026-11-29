@@ -1,10 +1,10 @@
-# TrollInstallerDark — TrollStore installer for iOS 14.0-17.3.1
+# TrollInstallerDark — TrollStore installer for iOS 17.0-17.3.1
 
 TheosWin rebuild — technical report.
 
 **Repository:** https://github.com/kerneldescr1ptor/TrollInstallerDark  
-**Release v1.1.0:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.1.0  
-**Previous release v1.0.0:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.0.0  
+**Release v1.2.0:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.2.0  
+**Previous release v1.1.0:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.1.0  
 **Russian version / Русская версия:** [docs/GITHUB_POST_RU.md](GITHUB_POST_RU.md)  
 **Developed by:** Tweakinject  
 **Co-author:** Malcev Demid  
@@ -28,7 +28,7 @@ The installer performs the following tasks in one continuous flow:
 6. Replaces the iOS Tips application executable with **TrollStore Helper**.
 7. Installs TrollStore immediately after privilege escalation, without requiring a second app launch.
 
-The user-facing support string remains **iOS 14.0 – 17.3.1**. The functional exploit path in this Windows build is **iOS 17.0 – 17.3.1** through DarkSword. Versions **14.0 – 16.6.1** are displayed for interface compatibility but require the original kfd/landa backend from the Xcode project, which is not part of this TheosWin port.
+The supported range is now consistently **iOS 17.0 – 17.3.1** everywhere: the interface strings, `TIDDevice.isSupported`, the PE guard and `MinimumOSVersion` in `Info.plist`. Earlier builds advertised 14.0 – 17.3.1 for interface compatibility, but the kfd/landa backend for 14.0 – 16.6.1 is not part of this TheosWin port, so that claim was removed in v1.2.0.
 
 ---
 
@@ -51,12 +51,14 @@ The packer produces `packages/TrollInstallerDark.ipa` with a valid bundle identi
 The verified IPA SHA-256 for the build described by this report is:
 
 ```text
-6BD9F4AE17F15F1A825EAED9A995D9AEDDE6AC0FB4F15BB1F344A897E29FA432
+C689B476B7DF7922ED36BF7D8C402D40E98F9A24242EBE629BAE7ED9D83D57FA
 ```
 
 Every rebuilt IPA must be verified again because the hash changes with each source modification.
 
-Version v1.1.0 is a code-level rebuild of the diagnostics path, not a naming-only update. The logger now timestamps every line, records elapsed time between stages, logs exact kernel-write addresses and before/after values, reports file states and helper exit codes, and the main screen keeps only the short author line while the full credits remain in the Credits screen. The reboot around the kernel patch is still under investigation; these changes are the instrumentation used to isolate it.
+Version v1.1.0 was a code-level rebuild of the diagnostics path, not a naming-only update. The logger timestamps every line, records elapsed time between stages, logs exact kernel-write addresses and before/after values, reports file states and helper exit codes, and the main screen keeps only the short author line while the full credits remain in the Credits screen.
+
+Version v1.2.0 changes the PE-start path itself. The diagnostic-only launchd process-list walk was removed because it performs many kernel reads before the patch and can panic with a marginal PAC gadget; `findpacia() == 0` now aborts with a precise error; stage markers were added around every read between `pe-start` and the first write; and all failures now produce one short exact message on screen plus the same text in the recovery record. The on-screen log is compact Dopamine-style progress while full technical detail stays in `TIDAutoFix.log` and Diagnostics. The reboot around the kernel patch is still under investigation.
 
 ---
 
@@ -149,7 +151,7 @@ empire took part and actively helped throughout this work.
 
 The published IPA is the current beta build. Installation is performed on the device itself; no macOS host and no Xcode installation are part of the procedure.
 
-1. **Device preparation.** Use an iPhone or iPad on iOS **17.0 - 17.3.1**. This is the only range in which the bundled DarkSword exploit, PAC setup and privilege-escalation chain are active. The interface displays the original project range 14.0 - 17.3.1, but versions 14.0 - 16.6.1 require the kfd/landa backend from the Xcode build and are not functional in this TheosWin port.
+1. **Device preparation.** Use an iPhone or iPad on iOS **17.0 - 17.3.1**. This is the only supported range and it is enforced in the interface, in `TIDDevice.isSupported` and by `MinimumOSVersion` in `Info.plist`. Older versions are rejected before any exploit code runs.
 2. **IPA installation.** Sideload `TrollInstallerDark.ipa` using a developer certificate, AltStore, SideStore, TrollStore, or another available installation method. The bundle identifier is `com.tweakinject.trollinstallerdark`.
 3. **Optional diagnostics bridge.** Start `autofix_bridge.py` on the computer if remote log forwarding is required. Logs are always written locally to `Documents/TIDAutoFix.log`, even when the bridge cannot be reached.
 4. **Application launch.** Open the installer. Select **English** or **Russian** with the language button if required.
@@ -175,13 +177,14 @@ The following elements are the ones where failures or instability have actually 
 | Component | Observed problem | Current handling |
 |---|---|---|
 | DarkSword (`ds_run()`, `ds_is_ready()`) | The exploit itself is a reboot point before any credential write. | Progress is flushed synchronously before and after the run; kernel base, slide and the result code are logged. |
-| PAC setup (`pacsignworks()`, `findpacia()`) | An incorrect gadget or PAC assumption can produce an invalid kernel pointer. | Only plain PAC-stripped pointers from `ds_kreadptr()` are used; SMR values are fallback candidates only. |
+| PAC setup (`pacsignworks()`, `findpacia()`) | An incorrect gadget or PAC assumption can produce an invalid kernel pointer. | Only plain PAC-stripped pointers from `ds_kreadptr()` are used; SMR values are fallback candidates only. A missing gadget (`findpacia() == 0`) now aborts with a precise error. |
+| PE-start kernel reads (`pe-check-version` ... `pe-read-sandbox-slot`) | A reboot right after `pe-start` and before the first kernel write was reported. | The diagnostic-only launchd process walk was removed from the active path, and a marker is persisted before each read so the last stage names the failing operation. |
 | SAFE-PE kernel writes (`writing-ucred-block1`, `writing-ucred-block2`, `writing-label-sandbox`) | Reboot during or immediately after the patch. The exact failing write is still under investigation. | Stage markers are persisted before every write; a kernel-write observer records the exact address; readback is verified after each write. |
 | Lara `sbx_escape()` / `sbx_elevate()` | Chain patching rewrites sandbox extension objects and can panic iOS 17; ucred theft ignores reference counts. | Both are excluded from the active path. |
 | Tips.app replacement (`installHelperIntoTipsApp`) | The Tips path, permissions or `Info.plist` state can differ between devices. | Candidate paths are probed and logged; file state is logged before and after; the original executable is saved as `Tips.original`. |
 | TrollStore helper execution (`run_binary`) | The helper can fail with a non-zero exit code or produce no output. | The command, exit code, output size and free space are logged. |
 | Autofix bridge (`autofix_bridge.py`) | The USB/Wi-Fi endpoints may be unreachable. | Logs are always written to `Documents/TIDAutoFix.log`; `flushSync()` runs before kernel writes. |
-| iOS 14.0 - 16.6.1 support string | The UI advertises a range that is not functional in this TheosWin port. | The range is shown for interface compatibility only; the kfd/landa backend is not included. |
+| Support range (resolved in v1.2.0) | Earlier builds advertised iOS 14.0 - 17.3.1 although only 17.0 - 17.3.1 works in this port. | The advertised range, `TIDDevice.isSupported`, the PE guard and `MinimumOSVersion` now all say 17.0 - 17.3.1. |
 
 The main open issue is the reboot around the kernel patch. Do not remove any write blindly: report the last stage and the `[kernel-write]` address from the recovery banner or Diagnostics.
 

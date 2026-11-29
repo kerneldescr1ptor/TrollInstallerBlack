@@ -31,7 +31,8 @@ NSString *TIDLogElapsedString(void)
 }
 
 @implementation TIDLogger {
-	NSMutableString *_buffer;
+	NSMutableString *_buffer;   // full technical log (file, bridge, Diagnostics)
+	NSMutableString *_userBuffer; // short progress shown on screen
 }
 
 + (instancetype)sharedLogger
@@ -49,6 +50,7 @@ NSString *TIDLogElapsedString(void)
 	self = [super init];
 	if (self) {
 		_buffer = [NSMutableString string];
+		_userBuffer = [NSMutableString string];
 	}
 	return self;
 }
@@ -66,10 +68,47 @@ NSString *TIDLogElapsedString(void)
 	printf("%s", line.UTF8String);
 }
 
+- (void)appendUserLine:(NSString *)line detail:(NSString *)detail
+{
+	@synchronized (self) {
+		[_userBuffer appendFormat:@"%@\n", line];
+	}
+	[self log:detail];
+}
+
+- (void)user:(NSString *)message
+{
+	if (message.length == 0) return;
+	[self appendUserLine:[NSString stringWithFormat:@"[*] %@", message]
+				  detail:[NSString stringWithFormat:@"[user] %@", message]];
+}
+
+- (void)userSuccess:(NSString *)message
+{
+	if (message.length == 0) return;
+	[self appendUserLine:[NSString stringWithFormat:@"[+] %@", message]
+				  detail:[NSString stringWithFormat:@"[user-success] %@", message]];
+}
+
+- (void)userError:(NSString *)message
+{
+	if (message.length == 0) return;
+	[self appendUserLine:[NSString stringWithFormat:@"[!] %@", message]
+				  detail:[NSString stringWithFormat:@"[user-error] %@", message]];
+}
+
+- (NSString *)userText
+{
+	@synchronized (self) {
+		return [_userBuffer copy];
+	}
+}
+
 - (void)clear
 {
 	@synchronized (self) {
 		[_buffer setString:@""];
+		[_userBuffer setString:@""];
 	}
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[[NSNotificationCenter defaultCenter] postNotificationName:TIDLoggerDidUpdateNotification object:self];

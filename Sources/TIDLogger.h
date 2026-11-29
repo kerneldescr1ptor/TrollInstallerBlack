@@ -9,9 +9,17 @@ NSString *TIDLogElapsedString(void);
 
 @interface TIDLogger : NSObject
 + (instancetype)sharedLogger;
+// Full technical log: T+ timestamps, addresses, byte values. Written to disk
+// and uploaded to the autofix bridge. Shown only in Diagnostics.
 - (void)log:(NSString *)message;
-- (void)clear;
 - (NSString *)text;
+// Short Dopamine-style progress shown on the main screen:
+//   [*] step, [+] success, [!] precise failure reason.
+- (void)user:(NSString *)message;
+- (void)userSuccess:(NSString *)message;
+- (void)userError:(NSString *)message;
+- (NSString *)userText;
+- (void)clear;
 // Writes the log to disk and POSTs it to the local autofix bridge asynchronously.
 - (void)flush;
 // Same, but waits briefly for each POST. Used before kernel writes so a reboot

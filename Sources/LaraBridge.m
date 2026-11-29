@@ -3,6 +3,7 @@
 #import "TIDLogger.h"
 #import "TIDRecovery.h"
 
+#include <unistd.h>
 #include "Lara/darksword.h"
 #include "Lara/offsets.h"
 #include "Lara/utils.h"
@@ -33,7 +34,11 @@ BOOL TIDRunLaraDarkSword(void)
 	int result = ds_run();
 	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"[lara] ds_run result=%d ready=%d", result, ds_is_ready() ? 1 : 0]];
 	if (result != 0 || !ds_is_ready()) {
-		[[TIDLogger sharedLogger] log:@"DarkSword exploit failed"];
+		NSString *reason = [NSString stringWithFormat:@"DarkSword failed (code %d, ready=%d) - offset/patch problem",
+		                    result, ds_is_ready() ? 1 : 0];
+		[[TIDLogger sharedLogger] log:reason];
+		[[TIDRecovery shared] setError:reason];
+		[[TIDLogger sharedLogger] userError:reason];
 		[[TIDLogger sharedLogger] flushSync];
 		return NO;
 	}
@@ -54,6 +59,14 @@ BOOL TIDRunPacSetup(void)
 	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"PAC signing %@", works ? @"available" : @"unavailable"]];
 	uint64_t gadget = findpacia();
 	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"pacia gadget: 0x%llx", (unsigned long long)gadget]];
+	if (gadget == 0) {
+		NSString *reason = @"PAC gadget not found (findpacia returned 0); kernel pointers would be invalid";
+		[[TIDLogger sharedLogger] log:reason];
+		[[TIDRecovery shared] setError:reason];
+		[[TIDLogger sharedLogger] userError:reason];
+		[[TIDLogger sharedLogger] flushSync];
+		return NO;
+	}
 	[[TIDLogger sharedLogger] log:@"[stage] pac-ok"];
 	[[TIDRecovery shared] setStage:@"pac-ok" detail:nil];
 	[[TIDLogger sharedLogger] flushSync];
@@ -74,7 +87,9 @@ BOOL TIDRunSandboxBypass(void)
 	// Lara's sbx_elevate() is marked "broken" upstream and steals launchd's
 	// ucred without refcounting, which caused reboots. Never call it.
 	if (!TIDAcquireRootAndUnsandbox()) {
-		[[TIDLogger sharedLogger] log:@"Privilege escalation failed (uid is not 0)"];
+		// PEBypass already recorded the exact failing stage and reason.
+		[[TIDLogger sharedLogger] log:[NSString stringWithFormat:
+		    @"Privilege escalation failed (uid=%d gid=%d)", getuid(), getgid()]];
 		[[TIDLogger sharedLogger] flushSync];
 		return NO;
 	}

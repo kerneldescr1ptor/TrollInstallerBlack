@@ -2,7 +2,7 @@
 # TheosWin: https://github.com/CacheW/TheosWin
 
 ARCHS = arm64
-TARGET = iphone:clang:16.5:14.0
+TARGET = iphone:clang:16.5:17.0
 
 include $(THEOS)/makefiles/common.mk
 

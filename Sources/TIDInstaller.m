@@ -87,11 +87,24 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 	[[TIDLogger sharedLogger] log:message];
 }
 
+- (BOOL)failWithReason:(NSString *)reason
+{
+	[self log:reason];
+	[[TIDRecovery shared] setError:reason];
+	[[TIDLogger sharedLogger] userError:reason];
+	return NO;
+}
+
 - (BOOL)performInstall
 {
 	TIDDevice *device = self.device;
+	[[TIDLogger sharedLogger] user:@"Preparing installer"];
 	if (!device.isSupported) {
-		[self log:@"This iOS version is outside the 14.0 - 17.3.1 support window"];
+		NSString *reason = [NSString stringWithFormat:@"iOS %@ is not supported (need 17.0 - 17.3.1)",
+		                    device.systemVersion ?: @"unknown"];
+		[self log:reason];
+		[[TIDRecovery shared] setError:reason];
+		[[TIDLogger sharedLogger] userError:reason];
 		return NO;
 	}
 
@@ -111,32 +124,29 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 	[self log:[NSString stringWithFormat:@"[info] documents=%@", documents]];
 	TIDLogFreeSpace(@"documents", documents);
 	TIDLogFreeSpace(@"tmp", kTmpRoot);
-	[self log:@"[log] channel=verbose-test-build (not published)"];
-	[self log:@"[log] verbose diagnostics enabled; every line is prefixed with T+seconds since app start"];
+	[self log:@"[log] compact progress on screen; full diagnostics in Diagnostics and TIDAutoFix.log"];
 	[self log:@"TrollInstallerDark | made by Tweakinject and by Malcev Demid with Reverse engeenering and OpenCode"];
 	// Make sure the bridge has something even if the exploit reboots the phone.
 	[[TIDLogger sharedLogger] flushSync];
 
-	if (!device.supportsLaraDarkSword) {
-		[self log:@"The TheosWin build only contains the DarkSword backend from lara (iOS 17.0 - 17.3.1)."];
-		[self log:@"For iOS 14.0 - 16.6.1 use the original kfd/landa backend in the Xcode project."];
-		return NO;
-	}
-
+	[[TIDLogger sharedLogger] user:@"Running DarkSword kernel exploit"];
 	[self log:@"[phase] DarkSword start"];
 	if (!TIDRunLaraDarkSword()) {
 		[self log:@"[phase] DarkSword returned NO"];
 		return NO;
 	}
 	[self log:@"[phase] DarkSword returned YES"];
+	[[TIDLogger sharedLogger] user:@"Preparing PAC gadgets"];
 	[self log:@"[phase] PAC start"];
 	if (!TIDRunPacSetup()) {
 		[self log:@"[phase] PAC returned NO"];
 		return NO;
 	}
 	[self log:@"[phase] PAC returned YES"];
+	[[TIDLogger sharedLogger] user:@"Escaping sandbox (SAFE-PE)"];
 	[self log:@"[phase] SAFE-PE start"];
 	if (!TIDRunSandboxBypass()) {
+		// LaraBridge/PEBypass already wrote the precise reason to the user log.
 		[self log:@"[phase] SAFE-PE returned NO"];
 		return NO;
 	}
@@ -149,7 +159,10 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 	NSString *tarPath = [[documents stringByAppendingPathComponent:kTrollStoreTar] stringByResolvingSymlinksInPath];
 	if (![[NSFileManager defaultManager] fileExistsAtPath:tarPath]) tarPath = bundledTar;
 	if (!tarPath) {
-		[self log:@"TrollStore.tar not found"];
+		NSString *reason = @"TrollStore.tar not found in app bundle or Documents";
+		[self log:reason];
+		[[TIDRecovery shared] setError:reason];
+		[[TIDLogger sharedLogger] userError:reason];
 		return NO;
 	}
 	[self log:[NSString stringWithFormat:@"[install] tar=%@ bundled=%@", tarPath, bundledTar ?: @"<none>"]];
@@ -160,9 +173,13 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 	TIDLogFreeSpace(@"tmp-before-extract", kTmpRoot);
 	[self log:@"[stage] extract-trollstore"];
 	[[TIDRecovery shared] setStage:@"extract-trollstore" detail:nil];
+	[[TIDLogger sharedLogger] user:@"Extracting TrollStore"];
 	[self log:[NSString stringWithFormat:@"[install] extracting %@ -> %@", tarPath, extractPath]];
 	if (TIDUnarchive(tarPath, extractPath) != 0) {
-		[self log:@"Failed to extract TrollStore.tar"];
+		NSString *reason = [NSString stringWithFormat:@"cannot extract TrollStore.tar at %@", tarPath];
+		[self log:reason];
+		[[TIDRecovery shared] setError:reason];
+		[[TIDLogger sharedLogger] userError:reason];
 		return NO;
 	}
 
@@ -178,6 +195,7 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 	// "TrollStore Helper" instead of "trollstorehelper".
 	NSString *renamedHelper = [kTmpRoot stringByAppendingPathComponent:kHelperName];
 	NSString *sourceHelper = [[NSFileManager defaultManager] fileExistsAtPath:persistenceHelper] ? persistenceHelper : rootHelper;
+	[[TIDLogger sharedLogger] user:@"Installing TrollStore Helper into Tips"];
 	if (![self copyHelper:sourceHelper to:renamedHelper]) return NO;
 	if (![self installHelperIntoTipsApp:renamedHelper]) return NO;
 	[self log:@"[stage] tips-helper-installed"];
@@ -187,17 +205,22 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 	[[TIDRecovery shared] setStage:@"helper-exec-start" detail:nil];
 	TIDLogFileState(@"helper-before-exec", renamedHelper);
 	[[TIDLogger sharedLogger] flushSync];
+	[[TIDLogger sharedLogger] user:@"Installing TrollStore"];
 	[self log:[NSString stringWithFormat:@"[run] %@ install-trollstore %@", renamedHelper, tarPath]];
 	NSString *output = nil;
 	int rc = run_binary(renamedHelper, @[@"install-trollstore", tarPath], &output);
 	[self log:[NSString stringWithFormat:@"[run] helper exit=%d outputBytes=%lu", rc, (unsigned long)output.length]];
 	if (output.length > 0) [self log:output];
 	if (rc != 0) {
-		[self log:[NSString stringWithFormat:@"trollstorehelper failed with code %d", rc]];
+		NSString *reason = [NSString stringWithFormat:@"TrollStore Helper exited with code %d", rc];
+		[self log:reason];
+		[[TIDRecovery shared] setError:reason];
+		[[TIDLogger sharedLogger] userError:reason];
 		return NO;
 	}
 	TIDLogFreeSpace(@"tmp-after-install", kTmpRoot);
 
+	[[TIDLogger sharedLogger] userSuccess:@"TrollStore installed. Tips is now TrollStore Helper."];
 	[self log:@"Successfully installed TrollStore. Tips is now TrollStore Helper."];
 	return YES;
 }
@@ -207,14 +230,12 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 	NSFileManager *fm = [NSFileManager defaultManager];
 	TIDLogFileState(@"helper-source", source);
 	if (![fm fileExistsAtPath:source]) {
-		[self log:[NSString stringWithFormat:@"Helper executable missing: %@", source]];
-		return NO;
+		return [self failWithReason:[NSString stringWithFormat:@"Helper executable missing: %@", source]];
 	}
 	[[NSFileManager defaultManager] removeItemAtPath:destination error:nil];
 	NSError *error = nil;
 	if (![fm copyItemAtPath:source toPath:destination error:&error]) {
-		[self log:[NSString stringWithFormat:@"Failed to copy helper: %@", error.localizedDescription]];
-		return NO;
+		return [self failWithReason:[NSString stringWithFormat:@"Failed to copy helper: %@", error.localizedDescription]];
 	}
 	int chmodResult = chmod(destination.UTF8String, 0755);
 	int chownResult = chown(destination.UTF8String, 0, 0);
@@ -258,8 +279,7 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 {
 	NSString *tipsApp = [self findTipsApp];
 	if (!tipsApp) {
-		[self log:@"Tips.app (Советы) was not found on this device"];
-		return NO;
+		return [self failWithReason:@"Tips.app (Советы) was not found on this device"];
 	}
 	[self log:[NSString stringWithFormat:@"[tips] selected %@", tipsApp]];
 	TIDLogFileState(@"tips-app", tipsApp);
@@ -271,21 +291,18 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 	TIDLogFileState(@"tips-backup-before", backup);
 
 	if (![fm fileExistsAtPath:executable] && ![fm fileExistsAtPath:backup]) {
-		[self log:@"Tips executable not found"];
-		return NO;
+		return [self failWithReason:[NSString stringWithFormat:@"Tips executable not found at %@", executable]];
 	}
 
 	if ([fm fileExistsAtPath:executable] && ![fm fileExistsAtPath:backup]) {
 		if (![fm moveItemAtPath:executable toPath:backup error:nil]) {
-			[self log:@"Failed to back up the original Tips executable"];
-			return NO;
+			return [self failWithReason:@"Failed to back up the original Tips executable"];
 		}
 		[self log:@"[tips] original executable moved to Tips.original"];
 	}
 	[fm removeItemAtPath:executable error:nil];
 	if (![fm copyItemAtPath:helperPath toPath:executable error:nil]) {
-		[self log:@"Failed to install TrollStore Helper into Tips.app"];
-		return NO;
+		return [self failWithReason:[NSString stringWithFormat:@"Failed to install TrollStore Helper into %@", executable]];
 	}
 	int chmodResult = chmod(executable.UTF8String, 0755);
 	int chownResult = chown(executable.UTF8String, 0, 0);
