@@ -1,0 +1,6 @@
+.theos/
+Payload/
+device_logs/
+*.log
+*.tmp
+.DS_Store

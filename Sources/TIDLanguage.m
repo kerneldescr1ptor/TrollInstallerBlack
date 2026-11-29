@@ -1,0 +1,147 @@
+#import "TIDLanguage.h"
+
+static NSString *const kTIDLanguageDefaultsKey = @"TIDLanguageIdentifier";
+
+@implementation TIDLanguageManager
+
++ (instancetype)shared
+{
+    static TIDLanguageManager *shared = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        shared = [[self alloc] init];
+    });
+    return shared;
+}
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        NSInteger saved = [[NSUserDefaults standardUserDefaults] integerForKey:kTIDLanguageDefaultsKey];
+        _language = (saved == TIDLanguageIdentifierRussian) ? TIDLanguageIdentifierRussian : TIDLanguageIdentifierEnglish;
+    }
+    return self;
+}
+
+- (NSDictionary<NSString *, NSString *> *)englishStrings
+{
+    static NSDictionary *strings = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        strings = @{
+            @"title": @"TrollInstallerDark",
+            @"subtitle": @"Based on TrollInstallerX By Alfie CG",
+            @"madeBy": @"made by Tweakinject and by Malcev Demid with Reverse engeenering and OpenCode",
+            @"empire": @"by empire",
+            @"empireCredit": @"empire took part and actively helped throughout this work.",
+            @"supported": @"iOS 14.0 - 17.3.1",
+            @"darkSword": @"DarkSword (lara): iOS 17.0 - 17.3.1",
+            @"install": @"Install TrollStore",
+            @"unsupported": @"Unsupported",
+            @"installing": @"Installing…",
+            @"installed": @"Installed — TrollStore Helper",
+            @"tryAgain": @"Try again",
+            @"credits": @"Credits",
+            @"diagnostics": @"Diagnostics",
+            @"languageButton": @"Language: English",
+            @"tapToHide": @"(tap to hide)",
+            @"rebootStage": @"⚠️ After reboot: last stage — %@",
+            @"errorLine": @"Error: %@",
+            @"buildLine": @"Build: %@ • %@",
+            @"pathLine": @"Path: %@",
+            @"errKernelWrite": @"reboot during kernel write",
+            @"errBeforeWrite": @"reboot before kernel write (preparation stage)",
+            @"errAfterPatch": @"reboot after the patch, before TrollStore installation completed",
+            @"errGeneric": @"reboot while the app was running",
+            @"unknownStage": @"unknown-stage",
+            @"diagTitle": @"Diagnostics",
+            @"diagMore": @"… %lu more lines in TIDAutoFix.log",
+            @"fileLine": @"File: %@",
+            @"stageLine": @"Stage: %@",
+            @"primaryLine": @"TIDRecovery.json: %@",
+            @"backupLine": @"TIDRecovery.json.bak: %@",
+            @"logLine": @"TIDAutoFix.log:",
+            @"missing": @"<missing>",
+            @"unreadable": @"<unreadable>",
+            @"creditsTitle": @"Credits",
+            @"ok": @"OK"
+        };
+    });
+    return strings;
+}
+
+- (NSDictionary<NSString *, NSString *> *)russianStrings
+{
+    static NSDictionary *strings = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        strings = @{
+            @"title": @"TrollInstallerDark",
+            @"subtitle": @"Based on TrollInstallerX By Alfie CG",
+            @"madeBy": @"made by Tweakinject and by Malcev Demid with Reverse engeenering and OpenCode",
+            @"empire": @"by empire",
+            @"empireCredit": @"empire принял участие и активно помогал на протяжении всей работы.",
+            @"supported": @"iOS 14.0 - 17.3.1",
+            @"darkSword": @"DarkSword (lara): iOS 17.0 - 17.3.1",
+            @"install": @"Установить TrollStore",
+            @"unsupported": @"Не поддерживается",
+            @"installing": @"Установка…",
+            @"installed": @"Установлено — TrollStore Helper",
+            @"tryAgain": @"Повторить",
+            @"credits": @"Авторы",
+            @"diagnostics": @"Диагностика",
+            @"languageButton": @"Язык: Русский",
+            @"tapToHide": @"(нажми, чтобы скрыть)",
+            @"rebootStage": @"⚠️ После перезагрузки: последний этап — %@",
+            @"errorLine": @"Ошибка: %@",
+            @"buildLine": @"Сборка: %@ • %@",
+            @"pathLine": @"Путь: %@",
+            @"errKernelWrite": @"rebут во время записи в ядро",
+            @"errBeforeWrite": @"rebут до записи в ядро (этап подготовки)",
+            @"errAfterPatch": @"rebут после патча, до завершения установки TrollStore",
+            @"errGeneric": @"rebут во время работы приложения",
+            @"unknownStage": @"unknown-stage",
+            @"diagTitle": @"Диагностика",
+            @"diagMore": @"… ещё %lu строк в TIDAutoFix.log",
+            @"fileLine": @"Файл: %@",
+            @"stageLine": @"Этап: %@",
+            @"primaryLine": @"TIDRecovery.json: %@",
+            @"backupLine": @"TIDRecovery.json.bak: %@",
+            @"logLine": @"TIDAutoFix.log:",
+            @"missing": @"<отсутствует>",
+            @"unreadable": @"<не удалось прочитать>",
+            @"creditsTitle": @"Авторы",
+            @"ok": @"OK"
+        };
+    });
+    return strings;
+}
+
+- (NSString *)stringForKey:(NSString *)key
+{
+    NSDictionary *table = (self.language == TIDLanguageIdentifierRussian) ? [self russianStrings] : [self englishStrings];
+    NSString *value = table[key];
+    if (value.length) return value;
+    return [self englishStrings][key] ?: key;
+}
+
+- (void)setLanguage:(TIDLanguageIdentifier)language
+{
+    if (_language == language) return;
+    _language = language;
+    [[NSUserDefaults standardUserDefaults] setInteger:language forKey:kTIDLanguageDefaultsKey];
+    [[NSUserDefaults standardUserDefaults] synchronize];
+}
+
+- (void)toggle
+{
+    [self setLanguage:(self.language == TIDLanguageIdentifierEnglish) ? TIDLanguageIdentifierRussian : TIDLanguageIdentifierEnglish];
+}
+
+@end
+
+NSString *TIDLocalized(NSString *key)
+{
+    return [[TIDLanguageManager shared] stringForKey:key];
+}

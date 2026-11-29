@@ -1,0 +1,156 @@
+# TrollInstallerDark — TheosWin Rebuild (Technical Report)
+
+**Repository owner:** Tweakinject  
+**Co-author:** Malcev Demid  
+**Reverse engineering and automation:** OpenCode  
+**Additional contribution:** empire took part in the work and actively assisted throughout the development, testing and debugging process.
+
+---
+
+## 1. Purpose
+
+This project is a Windows-native rebuild of TrollInstallerDark. The original product was an iOS application written with SwiftUI and compiled with Xcode. The target environment for this rebuild is **TheosWin on Windows**, therefore the SwiftUI layer was replaced with a hand-written **Objective-C / UIKit** interface. No macOS host and no Xcode installation are used at any point in the build.
+
+The installer performs the following tasks in one continuous flow:
+
+1. Detects the device and iOS version.
+2. Runs the **DarkSword** kernel exploit from **lara** (`rooootdev`).
+3. Sets up the PAC gadget required for kernel pointer handling.
+4. Performs a Dopamine-derived privilege escalation: root uid/gid, unsandboxing.
+5. Extracts the bundled `TrollStore.tar`.
+6. Replaces the iOS Tips application executable with **TrollStore Helper**.
+7. Installs TrollStore immediately after privilege escalation, without requiring a second app launch.
+
+The user-facing support string remains **iOS 14.0 – 17.3.1**. The functional exploit path in this Windows build is **iOS 17.0 – 17.3.1** through DarkSword. Versions **14.0 – 16.6.1** are displayed for interface compatibility but require the original kfd/landa backend from the Xcode project, which is not part of this TheosWin port.
+
+---
+
+## 2. Build and verification
+
+Build command:
+
+```bash
+C:\msys64\usr\bin\bash.exe -lc 'cd /c/dev/TID-Rebuild/TheosWin && bash build.sh'
+```
+
+Verification command:
+
+```bash
+python verify_ipa.py packages/TrollInstallerDark.ipa
+```
+
+The packer produces `packages/TrollInstallerDark.ipa` with a valid bundle identifier `com.tweakinject.trollinstallerdark`, a valid `Info.plist`, a launch screen, full-screen layout, and the required bundled resources (`TrollStore.tar`, `libgrabkernel2.dylib`, `libxpf.dylib`).
+
+The verified IPA SHA-256 for the build described by this report is:
+
+```text
+016CAD6A20FB77B33C5E2B24582BC1CAFB62CFB294ACB186C4B5C5C0C2E56B2D
+```
+
+Every rebuilt IPA must be verified again because the hash changes with each source modification.
+
+---
+
+## 3. Kernel exploit and privilege escalation
+
+### 3.1 DarkSword
+
+The exploit entry point is `TIDRunLaraDarkSword()` in `Sources/LaraBridge.m`. It initialises Lara offsets, calls `ds_run()`, and validates `ds_is_ready()`. Kernel base and kernel slide are logged before any credential write is attempted.
+
+### 3.2 PAC
+
+`TIDRunPacSetup()` calls `pacsignworks()` and `findpacia()`. The resulting gadget is logged. The PE path deliberately uses plain PAC-stripped pointers read with `ds_kreadptr()`, matching Dopamine's `proc_ucred()` behaviour. SMR-decoding is used only as a fallback candidate and is never preferred on iOS 17.
+
+### 3.3 Why Lara's own unsandboxing is not used
+
+`sbx_elevate()` is marked broken upstream and, in the observed code path, steals launchd's ucred without maintaining reference counts. That can corrupt kernel state and reboot the device. `sbx_escape()` performs chain patching that rewrites sandbox extension objects in kernel memory (`patchext()`, `setrwclass()`, empty-slot filling). On iOS 17 this can also panic the kernel.
+
+For these reasons both are excluded from the active path. The implemented bypass follows Dopamine's `DOJailbreaker.m -elevatePrivileges:` but reduces it to the fields required for root and unsandboxing.
+
+### 3.4 SAFE-PE hardening
+
+The current PE implementation is named **SAFE-PE-v6**. Its rules are strict:
+
+- iOS 17.0 – 17.3.1 only; any other version is refused before a write.
+- All required Lara offsets must be present; guessed offsets are never used.
+- The resolved `proc` must match `getpid()` through its `p_pid`.
+- `proc_ro`, `ucred` and the MAC label must all be valid kernel pointers.
+- The ucred is accepted only when its `cr_uid` matches userland `getuid()` before modification.
+- The sandbox slot value must be a plausible pointer, zero, or `-1`.
+- No `proc_ro.csflags` / `CS_PLATFORM_BINARY` write is performed. That is the only write into a protected read-only kernel structure and it is not required by TrollStore Helper.
+- No proc-level `p_svuid` / `p_svgid` write is performed.
+- No P_SUGID / proc-flag write is performed.
+- No launchd ucred theft is performed. Launchd lookup is diagnostic only.
+
+Because Lara's `kwrite32` is a 32-byte read/modify/write, six overlapping credential writes were collapsed into two 32-byte block images plus one sandbox label write. Total kernel writes in the PE phase: **three**.
+
+Every stage is persisted to disk before the corresponding write:
+
+```text
+pe-validated-before-writes
+writing-ucred-block1
+ucred-block1-ok
+writing-ucred-block2
+pe-ucred-root-ok
+writing-label-sandbox
+pe-label-cleared
+pe-platformization-skipped
+pe-done-unsandboxed
+```
+
+A kernel-write observer is enabled only for this phase. It records the exact kernel address of every 32-byte write into the recovery record. After a reboot the installer displays the last stage, the exact write address, the stage history, the build tag and the timestamp.
+
+---
+
+## 4. Recovery and autofix bridge
+
+`Sources/TIDRecovery.m` stores the current attempt in:
+
+```text
+Documents/TIDRecovery.json
+Documents/TIDRecovery.json.bak
+```
+
+Writes are non-atomic and duplicated so that a kernel panic in the middle of a write still leaves readable diagnostics. On the next launch a red banner shows:
+
+- the last stage, normalised to a documented variant or `unknown-stage`;
+- the exact recorded error;
+- the full stage path;
+- the build tag and timestamp.
+
+Tapping the banner dismisses it. The **Diagnostics** button shows the raw recovery files and the full log.
+
+`Sources/TIDLogger.m` writes `Documents/TIDAutoFix.log` and POSTs it to a local bridge on port `8787`. `flushSync()` is called before kernel writes and after each stage so that diagnostics reach the bridge even if the device reboots immediately afterwards. `autofix_bridge.py` forwards new logs into the OpenCode session with instructions to apply the minimal safe fix, rebuild, verify and sync the IPA.
+
+---
+
+## 5. Language setting
+
+The interface supports **English** and **Russian**. The language is stored in `NSUserDefaults` under `TIDLanguageIdentifier` and can be switched with the **Language / Язык** button in the main view. All user-facing labels, buttons, the reboot banner, diagnostics and credits are localised. Technical log markers such as `[stage]`, `[pe]` and `[kernel-write]` remain in English so the autofix bridge can parse them reliably.
+
+Credit line shown in the application:
+
+```text
+empire took part and actively helped throughout this work.
+```
+
+---
+
+## 6. Known limitations and status
+
+- Real-device verification is still in progress. An unexplained reboot during or immediately after the kernel patch is under active investigation.
+- The stage/write-address recovery system is the primary instrument for isolating the exact failing write. No further write is removed blindly.
+- The IPA hash changes with every build; always use the hash published with the corresponding build.
+- This software is intended for security research and authorised device modification only.
+
+---
+
+## 7. Credits
+
+- **Tweakinject** — project owner and developer.
+- **Malcev Demid** — co-author, reverse engineering.
+- **OpenCode** — reverse engineering assistance, automation, diagnostics pipeline.
+- **empire** — took part in the work and actively helped during development, testing and debugging.
+- **rooootdev (lara)** — DarkSword exploit and kernel primitives.
+- **opa334 / Dopamine** — privilege escalation design reference.
+- Additional upstream contributors are listed in the in-app Credits screen and in the README.
