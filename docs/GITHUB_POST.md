@@ -4,6 +4,7 @@ TheosWin rebuild — technical report.
 
 **Repository:** https://github.com/kerneldescr1ptor/TrollInstallerDark  
 **Release:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.0.0  
+**Russian version / Русская версия:** [docs/GITHUB_POST_RU.md](GITHUB_POST_RU.md)  
 **Developed by:** Tweakinject  
 **Co-author:** Malcev Demid  
 **Reverse engineering and automation:** OpenCode  
@@ -164,7 +165,26 @@ Technical status: the build was tested on an iPhone 15 Pro running iOS 17.1.1 an
 
 ---
 
-## 8. Credits
+## 8. Components with known problems
+
+The following elements are the ones where failures or instability have actually been observed. The list exists so that testing and fixes stay focused; it is not a claim that every device is affected.
+
+| Component | Observed problem | Current handling |
+|---|---|---|
+| DarkSword (`ds_run()`, `ds_is_ready()`) | The exploit itself is a reboot point before any credential write. | Progress is flushed synchronously before and after the run; kernel base, slide and the result code are logged. |
+| PAC setup (`pacsignworks()`, `findpacia()`) | An incorrect gadget or PAC assumption can produce an invalid kernel pointer. | Only plain PAC-stripped pointers from `ds_kreadptr()` are used; SMR values are fallback candidates only. |
+| SAFE-PE kernel writes (`writing-ucred-block1`, `writing-ucred-block2`, `writing-label-sandbox`) | Reboot during or immediately after the patch. The exact failing write is still under investigation. | Stage markers are persisted before every write; a kernel-write observer records the exact address; readback is verified after each write. |
+| Lara `sbx_escape()` / `sbx_elevate()` | Chain patching rewrites sandbox extension objects and can panic iOS 17; ucred theft ignores reference counts. | Both are excluded from the active path. |
+| Tips.app replacement (`installHelperIntoTipsApp`) | The Tips path, permissions or `Info.plist` state can differ between devices. | Candidate paths are probed and logged; file state is logged before and after; the original executable is saved as `Tips.original`. |
+| TrollStore helper execution (`run_binary`) | The helper can fail with a non-zero exit code or produce no output. | The command, exit code, output size and free space are logged. |
+| Autofix bridge (`autofix_bridge.py`) | The USB/Wi-Fi endpoints may be unreachable. | Logs are always written to `Documents/TIDAutoFix.log`; `flushSync()` runs before kernel writes. |
+| iOS 14.0 - 16.6.1 support string | The UI advertises a range that is not functional in this TheosWin port. | The range is shown for interface compatibility only; the kfd/landa backend is not included. |
+
+The main open issue is the reboot around the kernel patch. Do not remove any write blindly: report the last stage and the `[kernel-write]` address from the recovery banner or Diagnostics.
+
+---
+
+## 9. Credits
 
 - **Tweakinject** — project owner and developer.
 - **Malcev Demid** — co-author, reverse engineering.

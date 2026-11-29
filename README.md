@@ -141,7 +141,9 @@ The interface supports **English** and **Russian**. The choice is persisted in `
 
 ## Publication
 
-A strict English technical report intended for GitHub is in `docs/GITHUB_POST.md`. It describes the build, exploit chain, SAFE-PE rules, recovery system, language switch, limitations and credits.
+A strict English technical report intended for GitHub is in `docs/GITHUB_POST.md`. It describes the build, exploit chain, SAFE-PE rules, recovery system, language switch, limitations, components with known problems and credits.
+
+A Russian translation for GitHub is in `docs/GITHUB_POST_RU.md`. It mirrors the English report and includes the same table of components with known problems.
 
 Verified IPA SHA-256 for the current build:
 
