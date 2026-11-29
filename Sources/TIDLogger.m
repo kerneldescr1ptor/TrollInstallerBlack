@@ -1,7 +1,34 @@
 #import "TIDLogger.h"
 #import <UIKit/UIDevice.h>
+#import <mach/mach_time.h>
 
 static NSString *const TIDLoggerDidUpdateNotification = @"TIDLoggerDidUpdateNotification";
+
+static uint64_t sLogClockStart = 0;
+static double sLogClockSecondsPerTick = 1.0 / 1000000000.0;
+
+static void TIDInitLogClock(void)
+{
+	static dispatch_once_t onceToken;
+	dispatch_once(&onceToken, ^{
+		sLogClockStart = mach_absolute_time();
+		mach_timebase_info_data_t info;
+		if (mach_timebase_info(&info) == KERN_SUCCESS && info.denom != 0) {
+			sLogClockSecondsPerTick = (double)info.numer / (double)info.denom / 1000000000.0;
+		}
+	});
+}
+
+double TIDLogElapsedSeconds(void)
+{
+	TIDInitLogClock();
+	return (double)(mach_absolute_time() - sLogClockStart) * sLogClockSecondsPerTick;
+}
+
+NSString *TIDLogElapsedString(void)
+{
+	return [NSString stringWithFormat:@"T+%.3f", TIDLogElapsedSeconds()];
+}
 
 @implementation TIDLogger {
 	NSMutableString *_buffer;
@@ -29,14 +56,14 @@ static NSString *const TIDLoggerDidUpdateNotification = @"TIDLoggerDidUpdateNoti
 - (void)log:(NSString *)message
 {
 	if (message.length == 0) return;
-	NSString *line = [NSString stringWithFormat:@"%@\n", message];
+	NSString *line = [NSString stringWithFormat:@"[%@] %@\n", TIDLogElapsedString(), message];
 	@synchronized (self) {
 		[_buffer appendString:line];
 	}
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[[NSNotificationCenter defaultCenter] postNotificationName:TIDLoggerDidUpdateNotification object:self];
 	});
-	printf("%s\n", message.UTF8String);
+	printf("%s", line.UTF8String);
 }
 
 - (void)clear

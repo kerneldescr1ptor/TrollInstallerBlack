@@ -6,6 +6,7 @@
 #include <sys/param.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 #include <unistd.h>
 #include <fcntl.h>
 
@@ -44,6 +45,15 @@ uint64_t sbx_ucredbyproc(uint64_t proc);
 
 static NSString *const kTIDPEVersion = @"SAFE-PE-v6";
 
+static NSString *TIDHexBytes(const uint8_t *bytes, size_t length)
+{
+	NSMutableString *result = [NSMutableString stringWithCapacity:length * 2];
+	for (size_t i = 0; i < length; i++) {
+		[result appendFormat:@"%02x", bytes[i]];
+	}
+	return result.copy;
+}
+
 static void TIDPELog(NSString *format, ...)
 {
 	va_list arguments;
@@ -64,9 +74,15 @@ static void TIDFlushNow(void);
 
 // Stage markers are also visible in the on-screen log. If the device reboots,
 // the last marker the user saw tells us exactly which write caused it.
+static double sLastStageSeconds = 0.0;
+
 static void TIDStage(NSString *stage)
 {
-	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"[stage] %@", stage]];
+	double now = TIDLogElapsedSeconds();
+	double delta = sLastStageSeconds > 0.0 ? now - sLastStageSeconds : 0.0;
+	sLastStageSeconds = now;
+	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"[stage] %@ (T+%.3fs, +%.3fs from previous stage)",
+	                              stage, now, delta]];
 	// Persist the marker and upload it BEFORE the following kernel write. A
 	// panic inside ds_kwrite* then leaves both the file and the bridge with
 	// the exact stage that was about to touch the kernel.
@@ -88,6 +104,9 @@ static bool TIDIsKernelPointer(uint64_t address)
 // stick, we abort before touching anything else or installing TrollStore.
 static BOOL TIDWrite32Checked(uint64_t address, uint32_t value, const char *name)
 {
+	uint32_t before = ds_kread32(address);
+	TIDPELog(@"write 32 %s at 0x%llx before=0x%x target=0x%x", name,
+	         (unsigned long long)address, before, value);
 	ds_kwrite32(address, value);
 	uint32_t actual = ds_kread32(address);
 	if (actual != value) {
@@ -95,11 +114,16 @@ static BOOL TIDWrite32Checked(uint64_t address, uint32_t value, const char *name
 		         (unsigned long long)address, value, actual);
 		return NO;
 	}
+	TIDPELog(@"write 32 %s verified at 0x%llx: 0x%x -> 0x%x", name,
+	         (unsigned long long)address, before, actual);
 	return YES;
 }
 
 static BOOL TIDWrite64Checked(uint64_t address, uint64_t value, const char *name)
 {
+	uint64_t before = ds_kread64(address);
+	TIDPELog(@"write 64 %s at 0x%llx before=0x%llx target=0x%llx", name,
+	         (unsigned long long)address, (unsigned long long)before, (unsigned long long)value);
 	ds_kwrite64(address, value);
 	uint64_t actual = ds_kread64(address);
 	if (actual != value) {
@@ -107,6 +131,8 @@ static BOOL TIDWrite64Checked(uint64_t address, uint64_t value, const char *name
 		         (unsigned long long)address, (unsigned long long)value, (unsigned long long)actual);
 		return NO;
 	}
+	TIDPELog(@"write 64 %s verified at 0x%llx: 0x%llx -> 0x%llx", name,
+	         (unsigned long long)address, (unsigned long long)before, (unsigned long long)actual);
 	return YES;
 }
 
@@ -118,7 +144,18 @@ static BOOL TIDWriteUcredBlock(uint64_t ucred, uint32_t base, const uint32_t *re
                                size_t count, const char *name)
 {
 	uint8_t image[32];
+	uint8_t before[32];
 	ds_kread(ucred + base, image, sizeof(image));
+	memcpy(before, image, sizeof(image));
+
+	NSMutableString *fields = [NSMutableString string];
+	for (size_t i = 0; i < count; i++) {
+		if (i > 0) [fields appendString:@","];
+		[fields appendFormat:@"0x%lx", (unsigned long)relativeOffsets[i]];
+	}
+	TIDPELog(@"block %s at 0x%llx base=0x%x fields=[%@] before=%@", name,
+	         (unsigned long long)(ucred + base), base, fields, TIDHexBytes(before, sizeof(before)));
+
 	for (size_t i = 0; i < count; i++) {
 		*(uint32_t *)(image + relativeOffsets[i]) = 0;
 	}
@@ -131,6 +168,8 @@ static BOOL TIDWriteUcredBlock(uint64_t ucred, uint32_t base, const uint32_t *re
 			return NO;
 		}
 	}
+	TIDPELog(@"block %s verified at 0x%llx after=%@", name,
+	         (unsigned long long)(ucred + base), TIDHexBytes(image, sizeof(image)));
 	return YES;
 }
 
@@ -216,6 +255,16 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	}
 
 	TIDPELog(@"%@: two ucred block writes + one label write, no proc_ro/platformization writes", kTIDPEVersion);
+	TIDPELog(@"kernel context: base=0x%llx slide=0x%llx valid_range=[0x%llx,0x%llx]",
+	         (unsigned long long)ds_get_kernel_base(), (unsigned long long)ds_get_kernel_slide(),
+	         (unsigned long long)VM_MIN_KERNEL_ADDRESS, (unsigned long long)VM_MAX_KERNEL_ADDRESS);
+	TIDPELog(@"caller context: pid=%d uid=%d gid=%d", getpid(), getuid(), getgid());
+	uint32_t codeSigningStatus = 0;
+	if (csops && csops(getpid(), TID_CS_OPS_STATUS, &codeSigningStatus, sizeof(codeSigningStatus)) == 0) {
+		TIDPELog(@"csops status=0x%x", codeSigningStatus);
+	} else {
+		TIDPELog(@"csops unavailable (errno=%d)", errno);
+	}
 
 	// Send everything collected so far BEFORE the first kernel write. If the
 	// device reboots during the patch, the bridge still has the diagnostics.
@@ -304,6 +353,7 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	// Last flush immediately before the first kernel write.
 	TIDFlushNow();
 	TIDStage(@"pe-validated-before-writes");
+	TIDPELog(@"kernel-write observer armed; exact write addresses will be recorded");
 	TIDInstallKernelWriteObserver();
 
 	// SAFE-PE-v5: two 32-byte ucred writes instead of six overlapping ones.
@@ -318,6 +368,7 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	if (!TIDWriteUcredBlock(ucred, 0x18, kPosixFields,
 	                        sizeof(kPosixFields) / sizeof(kPosixFields[0]), "ucred.posix")) goto fail;
 	TIDStage(@"ucred-block1-ok");
+	TIDPELog(@"post-block1 state: uid=%d gid=%d", getuid(), getgid());
 
 	// Block 2 (ucred+0x68): rgid and svgid. The label pointer at +0x78 is
 	// preserved byte-for-byte by the read/modify/write image.
@@ -329,6 +380,7 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	if (!TIDWriteUcredBlock(ucred, 0x68, kGidFields,
 	                        sizeof(kGidFields) / sizeof(kGidFields[0]), "ucred.gids")) goto fail;
 	TIDStage(@"pe-ucred-root-ok");
+	TIDPELog(@"post-block2 state: uid=%d gid=%d", getuid(), getgid());
 
 	// This is the unsandbox step. Lara's sbx_escape() chain patching is not
 	// performed: it rewrites sandbox extension objects and can panic iOS 17,
@@ -336,6 +388,8 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	TIDStage(@"writing-label-sandbox");
 	if (!TIDWrite64Checked(label + TID_LABEL_SANDBOX_SLOT, (uint64_t)-1, "label.sandbox")) goto fail;
 	TIDStage(@"pe-label-cleared");
+	TIDPELog(@"sandbox slot after=0x%llx uid=%d gid=%d",
+	         (unsigned long long)ds_kread64(label + TID_LABEL_SANDBOX_SLOT), getuid(), getgid());
 
 	// P_SUGID and the proc flag write are intentionally omitted. Dopamine's
 	// own implementation has `flag &= P_SUGID` (keeps the bit) and the flag is
@@ -355,11 +409,13 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	// Userland proof that the sandbox is really gone.
 	const char *probePath = "/var/mobile/.tid_unsandbox_probe";
 	int fd = open(probePath, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	int probeErrno = errno;
 	if (fd >= 0) {
 		close(fd);
 		unlink(probePath);
 	}
-	TIDPELog(@"sandbox probe: %@", fd >= 0 ? @"writable" : @"not writable");
+	TIDPELog(@"sandbox probe path=%s fd=%d errno=%d (%s): %@",
+	         probePath, fd, probeErrno, strerror(probeErrno), fd >= 0 ? @"writable" : @"not writable");
 	if (fd < 0) {
 		TIDPELog(@"aborting before TrollStore install: sandbox still active");
 		goto fail;
@@ -367,6 +423,7 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 
 	TIDStage(@"pe-done-unsandboxed");
 	TIDPELog(@"root acquired safely by direct ucred patch (uid=0 gid=0)");
+	TIDPELog(@"final PE state: uid=%d gid=%d sandbox=cleared platformization=skipped csflags=untouched", getuid(), getgid());
 	TIDRemoveKernelWriteObserver();
 	TIDFlushNow();
 	return YES;

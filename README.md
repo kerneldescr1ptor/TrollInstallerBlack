@@ -3,7 +3,7 @@
 TheosWin port / Windows-native rebuild.
 
 Repository: https://github.com/kerneldescr1ptor/TrollInstallerDark  
-Release with verified IPA: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.0.0
+Release with verified IPA v1.1.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.1.0
 
 This folder is the Objective-C/UIKit rebuild of TrollInstallerDark using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit imports from Swift on Windows.
 
@@ -145,8 +145,10 @@ A strict English technical report intended for GitHub is in `docs/GITHUB_POST.md
 
 A Russian translation for GitHub is in `docs/GITHUB_POST_RU.md`. It mirrors the English report and includes the same table of components with known problems.
 
+Release notes for v1.1.0 are in `docs/RELEASE_v1.1.0.md`. This release contains real code-level changes in the diagnostics pipeline and UI logic, not only renames or wording edits.
+
 Verified IPA SHA-256 for the current build:
 
 ```text
-DD1B0983C222777E53B390318009A4E3A190CC9981E5D06B482D740157F65A68
+6BD9F4AE17F15F1A825EAED9A995D9AEDDE6AC0FB4F15BB1F344A897E29FA432
 ```

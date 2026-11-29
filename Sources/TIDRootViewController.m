@@ -8,9 +8,7 @@
 @interface TIDRootViewController () <UITextViewDelegate>
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UILabel *subtitleLabel;
-@property (nonatomic, strong) UILabel *madeByLabel;
-@property (nonatomic, strong) UILabel *empireLabel;
-@property (nonatomic, strong) UILabel *empireHelpLabel;
+@property (nonatomic, strong) UILabel *remadeByLabel;
 @property (nonatomic, strong) UILabel *versionLabel;
 @property (nonatomic, strong) UILabel *darkSwordLabel;
 @property (nonatomic, strong) UIButton *installButton;
@@ -37,13 +35,7 @@
 
 	self.titleLabel = [self labelWithText:TIDLocalized(@"title") size:30 bold:YES];
 	self.subtitleLabel = [self labelWithText:TIDLocalized(@"subtitle") size:16 bold:NO];
-	self.madeByLabel = [self labelWithText:TIDLocalized(@"madeBy") size:12 bold:NO];
-	self.madeByLabel.numberOfLines = 0;
-	self.madeByLabel.textAlignment = NSTextAlignmentCenter;
-	self.empireLabel = [self labelWithText:TIDLocalized(@"empire") size:12 bold:NO];
-	self.empireHelpLabel = [self labelWithText:TIDLocalized(@"empireCredit") size:11 bold:NO];
-	self.empireHelpLabel.numberOfLines = 0;
-	self.empireHelpLabel.textAlignment = NSTextAlignmentCenter;
+	self.remadeByLabel = [self labelWithText:TIDLocalized(@"remadeBy") size:12 bold:NO];
 	self.versionLabel = [self labelWithText:TIDLocalized(@"supported") size:14 bold:NO];
 	self.darkSwordLabel = [self labelWithText:TIDLocalized(@"darkSword") size:12 bold:NO];
 
@@ -80,8 +72,8 @@
 	[self.view addSubview:self.recoveryBanner];
 
 	UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[
-		self.titleLabel, self.subtitleLabel, self.madeByLabel, self.empireLabel,
-		self.empireHelpLabel, self.versionLabel, self.darkSwordLabel, self.languageButton
+		self.titleLabel, self.subtitleLabel, self.remadeByLabel,
+		self.versionLabel, self.darkSwordLabel, self.languageButton
 	]];
 	header.axis = UILayoutConstraintAxisVertical;
 	header.spacing = 4;
@@ -168,9 +160,7 @@
 {
 	self.titleLabel.text = TIDLocalized(@"title");
 	self.subtitleLabel.text = TIDLocalized(@"subtitle");
-	self.madeByLabel.text = TIDLocalized(@"madeBy");
-	self.empireLabel.text = TIDLocalized(@"empire");
-	self.empireHelpLabel.text = TIDLocalized(@"empireCredit");
+	self.remadeByLabel.text = TIDLocalized(@"remadeBy");
 	self.versionLabel.text = TIDLocalized(@"supported");
 	self.darkSwordLabel.text = TIDLocalized(@"darkSword");
 	[self.languageButton setTitle:TIDLocalized(@"languageButton") forState:UIControlStateNormal];

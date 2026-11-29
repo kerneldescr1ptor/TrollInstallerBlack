@@ -2,6 +2,11 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+// Seconds since the logger was initialised. Used to prefix every log line and
+// to measure the gap between stages before a reboot.
+double TIDLogElapsedSeconds(void);
+NSString *TIDLogElapsedString(void);
+
 @interface TIDLogger : NSObject
 + (instancetype)sharedLogger;
 - (void)log:(NSString *)message;

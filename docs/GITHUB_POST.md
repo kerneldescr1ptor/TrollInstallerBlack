@@ -3,7 +3,8 @@
 TheosWin rebuild — technical report.
 
 **Repository:** https://github.com/kerneldescr1ptor/TrollInstallerDark  
-**Release:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.0.0  
+**Release v1.1.0:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.1.0  
+**Previous release v1.0.0:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.0.0  
 **Russian version / Русская версия:** [docs/GITHUB_POST_RU.md](GITHUB_POST_RU.md)  
 **Developed by:** Tweakinject  
 **Co-author:** Malcev Demid  
@@ -50,10 +51,12 @@ The packer produces `packages/TrollInstallerDark.ipa` with a valid bundle identi
 The verified IPA SHA-256 for the build described by this report is:
 
 ```text
-DD1B0983C222777E53B390318009A4E3A190CC9981E5D06B482D740157F65A68
+6BD9F4AE17F15F1A825EAED9A995D9AEDDE6AC0FB4F15BB1F344A897E29FA432
 ```
 
 Every rebuilt IPA must be verified again because the hash changes with each source modification.
+
+Version v1.1.0 is a code-level rebuild of the diagnostics path, not a naming-only update. The logger now timestamps every line, records elapsed time between stages, logs exact kernel-write addresses and before/after values, reports file states and helper exit codes, and the main screen keeps only the short author line while the full credits remain in the Credits screen. The reboot around the kernel patch is still under investigation; these changes are the instrumentation used to isolate it.
 
 ---
 

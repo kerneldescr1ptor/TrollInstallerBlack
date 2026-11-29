@@ -31,6 +31,7 @@ BOOL TIDRunLaraDarkSword(void)
 	offsets_init();
 
 	int result = ds_run();
+	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"[lara] ds_run result=%d ready=%d", result, ds_is_ready() ? 1 : 0]];
 	if (result != 0 || !ds_is_ready()) {
 		[[TIDLogger sharedLogger] log:@"DarkSword exploit failed"];
 		[[TIDLogger sharedLogger] flushSync];
