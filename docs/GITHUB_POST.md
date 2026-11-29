@@ -8,7 +8,7 @@ TheosWin rebuild — technical report.
 **Co-author:** Malcev Demid  
 **Reverse engineering and automation:** OpenCode  
 **Additional contribution:** empire took part in the work and actively assisted throughout the development, testing and debugging process.  
-**Test environment:** this build was tested on an **iPhone 15 Pro** running **iOS 17.1.1**. This is the only device and iOS version combination claimed as tested; all other devices remain unverified.
+**Test environment:** this build was tested on an **iPhone 15 Pro** running **iOS 17.1.1** and on an **iPhone 14 Pro Max** running **iOS 17.2.1**. These are the only device and iOS version combinations claimed as tested; all other devices remain unverified.
 
 ---
 
@@ -49,7 +49,7 @@ The packer produces `packages/TrollInstallerDark.ipa` with a valid bundle identi
 The verified IPA SHA-256 for the build described by this report is:
 
 ```text
-B5B97148F85963149957BEF2ADAA8D23E8C6B472FAF8DE4310DEDF340D422596
+DD1B0983C222777E53B390318009A4E3A190CC9981E5D06B482D740157F65A68
 ```
 
 Every rebuilt IPA must be verified again because the hash changes with each source modification.
@@ -160,7 +160,7 @@ The published IPA is the current beta build. Installation is performed on the de
 
 **I do not take responsibility for devices other than my own.** Installing this build on any other device means accepting all risk of data loss, boot loops, instability and any other consequence. The software is provided for authorised security research only.
 
-Technical status: the build was tested on an iPhone 15 Pro running iOS 17.1.1. An unexplained reboot during or immediately after the kernel patch is still under active investigation on that device, and no other device is claimed as verified. The IPA hash changes with every build, so always use the hash published with the associated build.
+Technical status: the build was tested on an iPhone 15 Pro running iOS 17.1.1 and on an iPhone 14 Pro Max running iOS 17.2.1. An unexplained reboot during or immediately after the kernel patch is still under active investigation, and no other device is claimed as verified. The IPA hash changes with every build, so always use the hash published with the associated build.
 
 ---
 

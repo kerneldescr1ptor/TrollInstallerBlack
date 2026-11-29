@@ -9,7 +9,7 @@ This folder is the Objective-C/UIKit rebuild of TrollInstallerDark using TheosWi
 
 ## Test environment
 
-This build was tested on an **iPhone 15 Pro** running **iOS 17.1.1**. This is the only device and iOS version combination claimed as tested. No other device or iOS version is claimed as verified.
+This build was tested on an **iPhone 15 Pro** running **iOS 17.1.1** and on an **iPhone 14 Pro Max** running **iOS 17.2.1**. These are the only device and iOS version combinations claimed as tested. No other device or iOS version is claimed as verified.
 
 ## Build
 
@@ -146,5 +146,5 @@ A strict English technical report intended for GitHub is in `docs/GITHUB_POST.md
 Verified IPA SHA-256 for the current build:
 
 ```text
-B5B97148F85963149957BEF2ADAA8D23E8C6B472FAF8DE4310DEDF340D422596
+DD1B0983C222777E53B390318009A4E3A190CC9981E5D06B482D740157F65A68
 ```
