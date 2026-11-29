@@ -7,6 +7,10 @@ Release with verified IPA: https://github.com/kerneldescr1ptor/TrollInstallerDar
 
 This folder is the Objective-C/UIKit rebuild of TrollInstallerDark using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit imports from Swift on Windows.
 
+## Test environment
+
+This build was tested on an **iPhone 15 Pro** running **iOS 17.1.1**. This is the only device and iOS version combination claimed as tested. No other device or iOS version is claimed as verified.
+
 ## Build
 
 Requirements:
@@ -142,5 +146,5 @@ A strict English technical report intended for GitHub is in `docs/GITHUB_POST.md
 Verified IPA SHA-256 for the current build:
 
 ```text
-4F7C7B0363EDC66B0869F16184053B8E49287A82138177C5FDC5110242D6E91C
+B5B97148F85963149957BEF2ADAA8D23E8C6B472FAF8DE4310DEDF340D422596
 ```
