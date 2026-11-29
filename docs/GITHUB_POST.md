@@ -140,16 +140,30 @@ empire took part and actively helped throughout this work.
 
 ---
 
-## 6. Known limitations and status
+## 6. Installation procedure
 
-- Real-device verification is still in progress. An unexplained reboot during or immediately after the kernel patch is under active investigation.
-- The stage/write-address recovery system is the primary instrument for isolating the exact failing write. No further write is removed blindly.
-- The IPA hash changes with every build; always use the hash published with the corresponding build.
-- This software is intended for security research and authorised device modification only.
+The published IPA is the current beta build. Installation is performed on the device itself; no macOS host and no Xcode installation are part of the procedure.
+
+1. **Device preparation.** Use an iPhone or iPad on iOS **17.0 - 17.3.1**. This is the only range in which the bundled DarkSword exploit, PAC setup and privilege-escalation chain are active. The interface displays the original project range 14.0 - 17.3.1, but versions 14.0 - 16.6.1 require the kfd/landa backend from the Xcode build and are not functional in this TheosWin port.
+2. **IPA installation.** Sideload `TrollInstallerDark.ipa` using a developer certificate, AltStore, SideStore, TrollStore, or another available installation method. The bundle identifier is `com.tweakinject.trollinstallerdark`.
+3. **Optional diagnostics bridge.** Start `autofix_bridge.py` on the computer if remote log forwarding is required. Logs are always written locally to `Documents/TIDAutoFix.log`, even when the bridge cannot be reached.
+4. **Application launch.** Open the installer. Select **English** or **Russian** with the language button if required.
+5. **Installation run.** Tap **Install TrollStore**. The application executes the complete chain in one pass: DarkSword kernel exploit, PAC gadget setup, Dopamine-derived privilege escalation, extraction of `TrollStore.tar`, replacement of the Tips executable with TrollStore Helper, and immediate helper execution to install TrollStore.
+6. **Reboot handling.** The device may reboot during or immediately after the kernel patch. After the reboot, reopen the application. The red banner records the last stage, the exact kernel-write address, the error, the stage history and the build identifier. The **Diagnostics** button exposes the raw recovery files.
+7. **Completion check.** A successful run leaves `Tips.original` as the backup of the original application, sets `TrollStore Helper` as the Tips executable and display name, and installs TrollStore without a second manual launch.
+8. **Failure reporting.** Send the banner text or Diagnostics output. The stage name and write address identify the exact operation to change; no kernel write is removed blindly.
+
+## 7. Beta warning and disclaimer
+
+**This is the first beta and it is very buggy.** It may reboot the device, fail during exploitation, leave the application in an inconsistent state, or require a full restore. Use it only on a device whose data you are prepared to lose.
+
+**I do not take responsibility for devices other than my own.** Installing this build on any other device means accepting all risk of data loss, boot loops, instability and any other consequence. The software is provided for authorised security research only.
+
+Technical status: real-device verification is still in progress; an unexplained reboot during or immediately after the kernel patch is under active investigation. The IPA hash changes with every build, so always use the hash published with the associated build.
 
 ---
 
-## 7. Credits
+## 8. Credits
 
 - **Tweakinject** — project owner and developer.
 - **Malcev Demid** — co-author, reverse engineering.
