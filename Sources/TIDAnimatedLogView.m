@@ -1,10 +1,12 @@
 #import "TIDAnimatedLogView.h"
+#import "TIDTheme.h"
 
 @interface TIDAnimatedLogItemView ()
 @property (nonatomic, strong) UILabel *label;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
 @property (nonatomic, strong) UIImageView *statusImageView;
 @property (nonatomic, strong) UIView *dotView;
+@property (nonatomic, strong) UIColor *statusTintColor;
 @property (nonatomic, copy, readwrite) NSString *text;
 @property (nonatomic, copy, readwrite) NSString *kind;
 @property (nonatomic, assign, readwrite) BOOL completed;
@@ -23,9 +25,14 @@
 	self.alpha = 0.0;
 	self.transform = CGAffineTransformMakeTranslation(0, 10);
 
-	UIColor *accent = [UIColor colorWithRed:0.35 green:0.84 blue:0.98 alpha:1.0];
-	UIColor *success = [UIColor colorWithRed:0.35 green:0.92 blue:0.62 alpha:1.0];
-	UIColor *failure = [UIColor colorWithRed:1.0 green:0.45 blue:0.45 alpha:1.0];
+	[[NSNotificationCenter defaultCenter] addObserver:self
+	                                         selector:@selector(applyTheme)
+	                                             name:TIDThemeDidChangeNotification
+	                                           object:nil];
+
+	UIColor *accent = [TIDTheme accentColor];
+	UIColor *success = [TIDTheme successColor];
+	UIColor *failure = [TIDTheme failureColor];
 
 	self.dotView = [[UIView alloc] init];
 	self.dotView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -51,6 +58,7 @@
 		statusImage = [UIImage systemImageNamed:@"info.circle.fill"];
 		statusTint = accent;
 	}
+	_statusTintColor = statusTint;
 
 	self.statusImageView = [[UIImageView alloc] initWithImage:statusImage];
 	self.statusImageView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -96,7 +104,7 @@
 		self.spinner.hidden = YES;
 		self.statusImageView.hidden = (statusImage == nil);
 		self.label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
-		self.label.textColor = [UIColor colorWithWhite:0.82 alpha:1.0];
+		self.label.textColor = [TIDTheme secondaryTextColor];
 		self.dotView.backgroundColor = statusTint;
 	} else {
 		[self.spinner startAnimating];
@@ -110,16 +118,18 @@
 	if (self.completed) return;
 	self.completed = YES;
 
+	UIColor *success = [TIDTheme successColor];
+	self.statusTintColor = success;
 	UIImage *image = [UIImage systemImageNamed:@"checkmark.circle.fill"];
 	self.statusImageView.image = image;
-	self.statusImageView.tintColor = [UIColor colorWithRed:0.35 green:0.92 blue:0.62 alpha:1.0];
+	self.statusImageView.tintColor = success;
 	self.statusImageView.hidden = (image == nil);
 
 	[UIView animateWithDuration:0.25 animations:^{
 		self.spinner.alpha = 0.0;
 		self.label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
-		self.label.textColor = [UIColor colorWithWhite:0.82 alpha:1.0];
-		self.dotView.backgroundColor = [UIColor colorWithRed:0.35 green:0.92 blue:0.62 alpha:1.0];
+		self.label.textColor = [TIDTheme secondaryTextColor];
+		self.dotView.backgroundColor = success;
 	} completion:^(BOOL finished) {
 		[self.spinner stopAnimating];
 		self.spinner.hidden = YES;
@@ -127,6 +137,32 @@
 
 	UIImpactFeedbackGenerator *feedback = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
 	[feedback impactOccurred];
+}
+
+- (void)applyTheme
+{
+	UIColor *accent = [TIDTheme accentColor];
+	UIColor *success = [TIDTheme successColor];
+	UIColor *failure = [TIDTheme failureColor];
+	UIColor *tint = accent;
+	if ([self.kind isEqualToString:@"success"] || [self.kind isEqualToString:@"ready"]) {
+		tint = success;
+	} else if ([self.kind isEqualToString:@"error"]) {
+		tint = failure;
+	} else if (self.statusTintColor && self.completed) {
+		tint = self.statusTintColor;
+	}
+	self.statusTintColor = tint;
+
+	self.spinner.color = accent;
+	self.statusImageView.tintColor = tint;
+	self.label.textColor = self.completed ? [TIDTheme secondaryTextColor] : [TIDTheme textColor];
+	self.dotView.backgroundColor = tint;
+}
+
+- (void)dealloc
+{
+	[[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
 @end
@@ -241,9 +277,11 @@
 			if (success) {
 				[item complete];
 			} else if (!item.completed && [item.kind isEqualToString:@"progress"]) {
+				UIColor *failure = [TIDTheme failureColor];
 				UIImage *image = [UIImage systemImageNamed:@"exclamationmark.circle.fill"];
 				item.statusImageView.image = image;
-				item.statusImageView.tintColor = [UIColor colorWithRed:1.0 green:0.45 blue:0.45 alpha:1.0];
+				item.statusImageView.tintColor = failure;
+				item.statusTintColor = failure;
 				item.statusImageView.hidden = (image == nil);
 				[item.spinner stopAnimating];
 				item.spinner.hidden = YES;

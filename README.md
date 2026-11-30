@@ -5,8 +5,8 @@ TrollInstaller for **iOS 17.0-17.3.1**. TrollStore installer for iOS 17. A Windo
 Русский: **TrollInstaller для iOS 17.0-17.3.1**, установщик TrollStore для iOS 17, пересборка под Windows через TheosWin.
 
 Repository: https://github.com/kerneldescr1ptor/TrollInstallerDark  
-Current release v1.7.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.7.0  
-Previous release v1.6.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.6.0
+Current release v1.8.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.8.0<br>
+Previous release v1.7.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.7.0
 
 This folder is the Objective-C/UIKit rebuild of TrollInstallerDark using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit Swift imports on Windows. The supported range is iOS 17.0 through 17.3.1 only; older iOS versions are intentionally not supported by this port.
 
@@ -48,7 +48,7 @@ The package published in `packages/TrollInstallerDark.ipa` is the current beta b
 1. **Prepare the device.** Use an iPhone or iPad on iOS **17.0 - 17.3.1**. This is the only supported range: it is advertised in the interface, enforced by `TIDDevice.isSupported`, and set as `MinimumOSVersion` in `Info.plist`.
 2. **Sideload the IPA.** Install `TrollInstallerDark.ipa` with a developer certificate, AltStore, SideStore, TrollStore, or another available method. Bundle identifier: `com.tweakinject.trollinstallerdark`.
 3. **Optional diagnostics bridge.** If automatic log forwarding is required, start `autofix_bridge.py` on the computer. Logs are always written locally to `Documents/TIDAutoFix.log` even when the bridge is unreachable.
-4. **Launch the installer.** Open the app and select **English** or **Russian** with the language button if needed. **Settings** is available for kernelcache import, PE offsets, write mode and logical write-window size; defaults are correct for iOS 17.0-17.3.1.
+4. **Launch the installer.** Open the app and select **EN** or **RU** with the language button if needed. **Settings** is available for color presets, accent hue, kernelcache import, PE offsets, write mode and logical write-window size; defaults are correct for iOS 17.0-17.3.1.
 5. **Start installation.** Tap **Install TrollStore**. The app runs DarkSword, PAC gadget setup, Dopamine-derived privilege escalation, extraction of `TrollStore.tar`, replacement of the Tips executable with TrollStore Helper, and immediate helper execution to install TrollStore.
 6. **A reboot may still occur.** User testing of v1.6.0 and v1.7.0 reported no reboot, but the kernel-patch reboot is under investigation and is **not claimed fixed**. After a reboot, reopen the app; a red banner shows the last recorded stage, error and build identifier. Tap **Diagnostics** for raw recovery files.
 7. **Verify completion.** A successful run replaces `Tips.app/Tips` with TrollStore Helper, keeps the original as `Tips.original`, and sets `CFBundleDisplayName` to `TrollStore Helper`.
@@ -91,7 +91,7 @@ After the bypass succeeds, TrollStore installation runs immediately in the same 
 
 ## Autofix log bridge
 
-`Sources/TIDLogger.m` writes the full install log to `Documents/TIDAutoFix.log` and POSTs it to a local bridge after every stage. `flushSync()` waits briefly so logs survive a reboot. The bridge `autofix_bridge.py` listens on port `8787` and forwards logs for analysis.
+`Sources/TIDLogger.m` writes the full install log to `Documents/TIDAutoFix.log` and POSTs it to a local bridge after every stage. `flushSync()` remains available for log survival around a reboot, but UI actions use the asynchronous `flush()` path so Settings, Diagnostics and the language button open without waiting on the network. The bridge `autofix_bridge.py` listens on port `8787` and forwards logs for analysis.
 
 The app tries these endpoints in order:
 
@@ -110,9 +110,9 @@ Received logs are stored in `device_logs\`. Use `?dryrun=1` on the POST to save 
 
 ## Interface and animated log
 
-The main screen uses a gradient background with rounded cards, a status pill and a three-button footer (Credits, Settings, Diagnostics). The plain progress text view was replaced by `TIDAnimatedLogView`: one row per user-visible step, a spinner during the step, a checkmark or error icon when it finishes, fade/slide spring animation, light haptics and automatic scrolling. Only the last 8 rows stay on screen; the full technical log remains in Diagnostics and `Documents/TIDAutoFix.log`. The log presentation is inspired by Dopamine.
+The main screen uses a gradient background with rounded cards, a status pill, a compact `EN`/`RU` language button and a three-button footer (Credits, Settings, Diagnostics). Accent glow, card shadows, a status badge with truncation, an install-button shine and themed controls make the interface calmer and more responsive. The plain progress text view was replaced by `TIDAnimatedLogView`: one row per user-visible step, a spinner during the step, a checkmark or error icon when it finishes, fade/slide spring animation, light haptics and automatic scrolling. Only the last 8 rows stay on screen; the full technical log remains in Diagnostics and `Documents/TIDAutoFix.log`. The log presentation is inspired by Dopamine.
 
-The Settings screen supports kernelcache import, iOS 17 offset application/editing, write mode selection, logical write-window size and optional audit-token patching. Current settings are logged at every install start.
+The Settings screen supports color presets (`Dopamine`, `ElleKit`, `Deep Blue Sky`, `Blood Sky`, `Desert Dusk`), an accent hue slider, kernelcache import, iOS 17 offset application/editing, write mode selection, logical write-window size and optional audit-token patching. Theme changes are applied live and persisted. Current settings, theme and hue are logged at every install start.
 
 ## Credits text
 
@@ -142,6 +142,7 @@ The interface supports **English** and **Russian**. The choice is persisted in `
 
 - EN technical report: `docs/GITHUB_POST.md`
 - RU technical report: `docs/GITHUB_POST_RU.md`
+- v1.8.0 release notes (EN + RU): `docs/RELEASE_v1.8.0.md`
 - v1.7.0 release notes (EN + RU): `docs/RELEASE_v1.7.0.md`
 - v1.6.0 release notes (EN + RU): `docs/RELEASE_v1.6.0.md`
 - v1.5.0 release notes (EN + RU): `docs/RELEASE_v1.5.0.md`
@@ -149,8 +150,8 @@ The interface supports **English** and **Russian**. The choice is persisted in `
 - v1.3.0 release notes (EN + RU): `docs/RELEASE_v1.3.0.md`
 - v1.2.0 release notes: `docs/RELEASE_v1.2.0.md`
 
-Verified IPA SHA-256 for v1.7.0:
+Verified IPA SHA-256 for v1.8.0:
 
 ```text
-6F3203F5D211556F8890CE5D80D63E1A5913A1F712BE432E39079EF7DAD1ADAF
+FABF26DA70C7533BFA8C90748B83D7ADB6643FF56111D1F7BE7DD607D30BD8EB
 ```

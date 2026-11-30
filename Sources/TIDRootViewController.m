@@ -7,26 +7,38 @@
 #import "TIDSettings.h"
 #import "TIDSettingsViewController.h"
 #import "TIDAnimatedLogView.h"
+#import "TIDTheme.h"
 #import <QuartzCore/QuartzCore.h>
 
 static UIColor *TIDAccentColor(void)
 {
-	return [UIColor colorWithRed:0.31 green:0.78 blue:0.97 alpha:1.0];
+	return [TIDTheme accentColor];
 }
 
 static UIColor *TIDSuccessColor(void)
 {
-	return [UIColor colorWithRed:0.31 green:0.88 blue:0.60 alpha:1.0];
+	return [TIDTheme successColor];
 }
 
 static UIColor *TIDFailureColor(void)
 {
-	return [UIColor colorWithRed:1.0 green:0.42 blue:0.45 alpha:1.0];
+	return [TIDTheme failureColor];
+}
+
+static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
+{
+	NSMutableArray *result = [NSMutableArray arrayWithCapacity:colors.count];
+	for (UIColor *color in colors) {
+		[result addObject:(id)color.CGColor];
+	}
+	return result;
 }
 
 @interface TIDRootViewController ()
 @property (nonatomic, strong) CAGradientLayer *backgroundGradient;
+@property (nonatomic, strong) CAGradientLayer *ambientGlowLayer;
 @property (nonatomic, strong) CAGradientLayer *installGradient;
+@property (nonatomic, strong) CAGradientLayer *installShineLayer;
 @property (nonatomic, strong) UIView *heroCard;
 @property (nonatomic, strong) UIView *statusPill;
 @property (nonatomic, strong) UIView *statusDot;
@@ -61,18 +73,18 @@ static UIColor *TIDFailureColor(void)
 {
 	[super viewDidLoad];
 
-	self.view.backgroundColor = [UIColor colorWithRed:0.04 green:0.05 blue:0.08 alpha:1.0];
 	self.backgroundGradient = [CAGradientLayer layer];
 	self.backgroundGradient.frame = self.view.bounds;
-	self.backgroundGradient.colors = @[
-		(id)[UIColor colorWithRed:0.06 green:0.07 blue:0.12 alpha:1.0].CGColor,
-		(id)[UIColor colorWithRed:0.09 green:0.10 blue:0.16 alpha:1.0].CGColor,
-		(id)[UIColor colorWithRed:0.04 green:0.05 blue:0.09 alpha:1.0].CGColor
-	];
 	self.backgroundGradient.locations = @[@0.0, @0.55, @1.0];
 	self.backgroundGradient.startPoint = CGPointMake(0.0, 0.0);
 	self.backgroundGradient.endPoint = CGPointMake(1.0, 1.0);
 	[self.view.layer insertSublayer:self.backgroundGradient atIndex:0];
+
+	self.ambientGlowLayer = [CAGradientLayer layer];
+	self.ambientGlowLayer.cornerRadius = 90;
+	self.ambientGlowLayer.startPoint = CGPointMake(0.5, 0.0);
+	self.ambientGlowLayer.endPoint = CGPointMake(0.5, 1.0);
+	[self.view.layer insertSublayer:self.ambientGlowLayer atIndex:1];
 
 	self.device = [TIDDevice currentDevice];
 
@@ -84,14 +96,15 @@ static UIColor *TIDFailureColor(void)
 	self.heroCard.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
 	self.heroCard.layer.cornerRadius = 22;
 	self.heroCard.layer.borderWidth = 1;
-	self.heroCard.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.10].CGColor;
-	self.heroCard.layer.masksToBounds = YES;
+	self.heroCard.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
+	self.heroCard.layer.masksToBounds = NO;
 	[self.view addSubview:self.heroCard];
 
 	self.statusPill = [[UIView alloc] init];
 	self.statusPill.translatesAutoresizingMaskIntoConstraints = NO;
 	self.statusPill.layer.cornerRadius = 13;
 	self.statusPill.layer.borderWidth = 1;
+	self.statusPill.layer.masksToBounds = YES;
 	[self.heroCard addSubview:self.statusPill];
 
 	self.statusDot = [[UIView alloc] init];
@@ -102,17 +115,25 @@ static UIColor *TIDFailureColor(void)
 	self.statusLabel = [[UILabel alloc] init];
 	self.statusLabel.translatesAutoresizingMaskIntoConstraints = NO;
 	self.statusLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
-	self.statusLabel.textColor = [UIColor whiteColor];
+	self.statusLabel.textColor = [TIDTheme textColor];
+	self.statusLabel.numberOfLines = 1;
+	self.statusLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+	self.statusLabel.adjustsFontSizeToFitWidth = YES;
+	self.statusLabel.minimumScaleFactor = 0.8;
+	[self.statusLabel setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+	[self.statusLabel setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
 	[self.statusPill addSubview:self.statusLabel];
 
-	self.languageButton = [self pillButtonWithTitle:TIDLocalized(@"languageButton") fontSize:12];
+	self.languageButton = [self pillButtonWithTitle:TIDLocalized(@"languageButtonShort") fontSize:12];
+	[self.languageButton setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+	[self.languageButton setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
 	[self.languageButton addTarget:self action:@selector(languageTapped) forControlEvents:UIControlEventTouchUpInside];
 
 	UIStackView *topRow = [[UIStackView alloc] initWithArrangedSubviews:@[self.statusPill, self.languageButton]];
 	topRow.translatesAutoresizingMaskIntoConstraints = NO;
 	topRow.axis = UILayoutConstraintAxisHorizontal;
 	topRow.alignment = UIStackViewAlignmentCenter;
-	topRow.distribution = UIStackViewDistributionEqualSpacing;
+	topRow.distribution = UIStackViewDistributionFill;
 	topRow.spacing = 8;
 	[self.heroCard addSubview:topRow];
 
@@ -173,8 +194,8 @@ static UIColor *TIDFailureColor(void)
 	self.logCard.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
 	self.logCard.layer.cornerRadius = 18;
 	self.logCard.layer.borderWidth = 1;
-	self.logCard.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.10].CGColor;
-	self.logCard.layer.masksToBounds = YES;
+	self.logCard.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
+	self.logCard.layer.masksToBounds = NO;
 	[self.view addSubview:self.logCard];
 
 	self.logTitleLabel = [[UILabel alloc] init];
@@ -208,17 +229,21 @@ static UIColor *TIDFailureColor(void)
 	self.installButton.titleLabel.adjustsFontSizeToFitWidth = YES;
 	[self.installButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	self.installButton.layer.cornerRadius = 16;
-	self.installButton.layer.masksToBounds = YES;
+	self.installButton.layer.masksToBounds = NO;
 	self.installGradient = [CAGradientLayer layer];
 	self.installGradient.frame = self.installButton.bounds;
 	self.installGradient.cornerRadius = 16;
-	self.installGradient.colors = @[
-		(id)[UIColor colorWithRed:0.20 green:0.61 blue:0.88 alpha:1.0].CGColor,
-		(id)[UIColor colorWithRed:0.35 green:0.43 blue:0.92 alpha:1.0].CGColor
-	];
 	self.installGradient.startPoint = CGPointMake(0.0, 0.5);
 	self.installGradient.endPoint = CGPointMake(1.0, 0.5);
 	[self.installButton.layer insertSublayer:self.installGradient atIndex:0];
+
+	self.installShineLayer = [CAGradientLayer layer];
+	self.installShineLayer.frame = self.installButton.bounds;
+	self.installShineLayer.cornerRadius = 16;
+	self.installShineLayer.startPoint = CGPointMake(0.0, 0.0);
+	self.installShineLayer.endPoint = CGPointMake(1.0, 1.0);
+	[self.installButton.layer insertSublayer:self.installShineLayer atIndex:1];
+
 	[self.installButton addTarget:self action:@selector(installTapped) forControlEvents:UIControlEventTouchUpInside];
 	[self.view addSubview:self.installButton];
 
@@ -239,6 +264,9 @@ static UIColor *TIDFailureColor(void)
 	self.footerStack.spacing = 10;
 	[self.view addSubview:self.footerStack];
 
+	[self.statusPill setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+	[self.statusPill setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+
 	UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
 	self.recoveryBannerHeight = [self.recoveryBanner.heightAnchor constraintEqualToConstant:self.lastAttempt ? 132 : 0];
 	[NSLayoutConstraint activateConstraints:@[
@@ -250,6 +278,7 @@ static UIColor *TIDFailureColor(void)
 		[topRow.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:14],
 		[topRow.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-14],
 		[self.statusPill.heightAnchor constraintEqualToConstant:26],
+		[self.statusPill.widthAnchor constraintGreaterThanOrEqualToConstant:64],
 		[self.statusDot.leadingAnchor constraintEqualToAnchor:self.statusPill.leadingAnchor constant:10],
 		[self.statusDot.centerYAnchor constraintEqualToAnchor:self.statusPill.centerYAnchor],
 		[self.statusDot.widthAnchor constraintEqualToConstant:8],
@@ -295,6 +324,7 @@ static UIColor *TIDFailureColor(void)
 		[self.footerStack.heightAnchor constraintEqualToConstant:42]
 	]];
 
+	[self applyTheme];
 	[self applyLocalization];
 
 	NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
@@ -306,13 +336,19 @@ static UIColor *TIDFailureColor(void)
 		   selector:@selector(loggerDidClear)
 			   name:TIDLoggerDidClearNotification
 			 object:nil];
+	[center addObserver:self
+		   selector:@selector(themeDidChange)
+			   name:TIDThemeDidChangeNotification
+			 object:nil];
 }
 
 - (void)viewDidLayoutSubviews
 {
 	[super viewDidLayoutSubviews];
 	self.backgroundGradient.frame = self.view.bounds;
+	self.ambientGlowLayer.frame = CGRectMake(16, -40, CGRectGetWidth(self.view.bounds) - 32, 260);
 	self.installGradient.frame = self.installButton.bounds;
+	self.installShineLayer.frame = self.installButton.bounds;
 }
 
 - (UILabel *)labelWithText:(NSString *)text size:(CGFloat)size bold:(BOOL)bold
@@ -330,12 +366,14 @@ static UIColor *TIDFailureColor(void)
 {
 	UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
 	button.translatesAutoresizingMaskIntoConstraints = NO;
-	button.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
+	button.backgroundColor = [TIDTheme pillColor];
 	button.layer.cornerRadius = 11;
 	button.layer.borderWidth = 1;
-	button.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.10].CGColor;
+	button.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
 	button.titleLabel.font = [UIFont systemFontOfSize:fontSize weight:UIFontWeightSemibold];
-	[button setTitleColor:[UIColor colorWithWhite:0.90 alpha:1.0] forState:UIControlStateNormal];
+	button.titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+	[button setTitleColor:[TIDTheme textColor] forState:UIControlStateNormal];
+	[button setTitleColor:[TIDTheme accentColor] forState:UIControlStateHighlighted];
 	[button setTitle:title forState:UIControlStateNormal];
 	return button;
 }
@@ -349,7 +387,7 @@ static UIColor *TIDFailureColor(void)
 	self.darkSwordLabel.text = TIDLocalized(@"darkSword");
 	self.logTitleLabel.text = TIDLocalized(@"progressTitle");
 	self.logHintLabel.text = TIDLocalized(@"progressHint");
-	[self.languageButton setTitle:TIDLocalized(@"languageButton") forState:UIControlStateNormal];
+	[self.languageButton setTitle:TIDLocalized(@"languageButtonShort") forState:UIControlStateNormal];
 	[self.creditsButton setTitle:TIDLocalized(@"credits") forState:UIControlStateNormal];
 	[self.settingsButton setTitle:TIDLocalized(@"settings") forState:UIControlStateNormal];
 	[self.diagnosticsButton setTitle:TIDLocalized(@"diagnostics") forState:UIControlStateNormal];
@@ -377,7 +415,7 @@ static UIColor *TIDFailureColor(void)
 - (void)updateStatus
 {
 	NSString *text = TIDLocalized(@"statusReady");
-	UIColor *color = [UIColor colorWithWhite:0.72 alpha:1.0];
+	UIColor *color = [TIDTheme secondaryTextColor];
 	if (self.installing) {
 		text = TIDLocalized(@"statusWorking");
 		color = TIDAccentColor();
@@ -387,8 +425,70 @@ static UIColor *TIDFailureColor(void)
 	}
 	self.statusLabel.text = text;
 	self.statusDot.backgroundColor = color;
+	self.statusLabel.textColor = [TIDTheme textColor];
 	self.statusPill.backgroundColor = [color colorWithAlphaComponent:0.15];
 	self.statusPill.layer.borderColor = [color colorWithAlphaComponent:0.38].CGColor;
+}
+
+- (void)themeDidChange
+{
+	[self applyTheme];
+}
+
+- (void)applyTheme
+{
+	UIColor *accent = [TIDTheme accentColor];
+	UIColor *text = [TIDTheme textColor];
+	UIColor *secondary = [TIDTheme secondaryTextColor];
+
+	self.view.backgroundColor = [TIDTheme backgroundColor];
+	self.backgroundGradient.colors = TIDCGColorsFromColors([TIDTheme backgroundGradientColors]);
+	self.ambientGlowLayer.colors = TIDCGColorsFromColors([TIDTheme ambientGlowColors]);
+
+	for (UIView *card in @[self.heroCard, self.logCard]) {
+		card.backgroundColor = [TIDTheme cardColor];
+		card.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
+		card.layer.shadowColor = [UIColor blackColor].CGColor;
+		card.layer.shadowOpacity = 0.28;
+		card.layer.shadowRadius = 16;
+		card.layer.shadowOffset = CGSizeMake(0, 8);
+	}
+
+	for (UIButton *button in @[self.languageButton, self.creditsButton, self.settingsButton, self.diagnosticsButton]) {
+		button.backgroundColor = [TIDTheme pillColor];
+		button.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
+		button.layer.shadowColor = accent.CGColor;
+		button.layer.shadowOpacity = 0.10;
+		button.layer.shadowRadius = 6;
+		button.layer.shadowOffset = CGSizeMake(0, 2);
+		[button setTitleColor:text forState:UIControlStateNormal];
+		[button setTitleColor:accent forState:UIControlStateHighlighted];
+	}
+
+	self.titleLabel.textColor = text;
+	self.subtitleLabel.textColor = secondary;
+	self.remadeByLabel.textColor = [accent colorWithAlphaComponent:0.90];
+	self.versionLabel.textColor = secondary;
+	self.darkSwordLabel.textColor = secondary;
+	self.logTitleLabel.textColor = text;
+	self.logHintLabel.textColor = [TIDTheme mutedTextColor];
+	self.recoveryBanner.layer.borderColor = [[TIDTheme failureColor] colorWithAlphaComponent:0.55].CGColor;
+
+	self.statusDot.layer.shadowColor = accent.CGColor;
+	self.statusDot.layer.shadowOpacity = 0.45;
+	self.statusDot.layer.shadowRadius = 4;
+	self.statusDot.layer.shadowOffset = CGSizeZero;
+
+	self.installGradient.colors = TIDCGColorsFromColors([TIDTheme installGradientColors]);
+	self.installShineLayer.colors = TIDCGColorsFromColors([TIDTheme installShineColors]);
+	self.installButton.layer.borderWidth = 1;
+	self.installButton.layer.borderColor = [accent colorWithAlphaComponent:0.45].CGColor;
+	self.installButton.layer.shadowColor = accent.CGColor;
+	self.installButton.layer.shadowOpacity = 0.26;
+	self.installButton.layer.shadowRadius = 14;
+	self.installButton.layer.shadowOffset = CGSizeMake(0, 8);
+
+	[self updateStatus];
 }
 
 - (NSString *)displayTextForUserLine:(NSString *)line
@@ -405,7 +505,7 @@ static UIColor *TIDFailureColor(void)
 	[self applyLocalization];
 	NSString *name = ([TIDLanguageManager shared].language == TIDLanguageIdentifierRussian) ? @"ru" : @"en";
 	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"[language] %@", name]];
-	[[TIDLogger sharedLogger] flushSync];
+	[[TIDLogger sharedLogger] flush];
 }
 
 - (void)loggerDidAppendUserLine:(NSNotification *)notification
@@ -467,7 +567,7 @@ static UIColor *TIDFailureColor(void)
 	navigation.modalPresentationStyle = UIModalPresentationFullScreen;
 	[self presentViewController:navigation animated:YES completion:nil];
 	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"[settings] opened: %@", [TIDSettings shared].logDescription]];
-	[[TIDLogger sharedLogger] flushSync];
+	[[TIDLogger sharedLogger] flush];
 }
 
 - (void)showDiagnostics
@@ -484,7 +584,7 @@ static UIColor *TIDFailureColor(void)
 	[alert addAction:[UIAlertAction actionWithTitle:TIDLocalized(@"ok") style:UIAlertActionStyleDefault handler:nil]];
 	[self presentViewController:alert animated:YES completion:nil];
 	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"[diagnostics] %@", raw]];
-	[[TIDLogger sharedLogger] flushSync];
+	[[TIDLogger sharedLogger] flush];
 }
 
 - (void)showCredits

@@ -1,10 +1,22 @@
 #import "TIDSettingsViewController.h"
 #import "TIDLanguage.h"
 #import "TIDSettings.h"
+#import "TIDTheme.h"
 #import "Lara/offsets.h"
+
+typedef NS_ENUM(NSInteger, TIDSettingsSection) {
+    TIDSettingsSectionAppearance = 0,
+    TIDSettingsSectionKernel,
+    TIDSettingsSectionEscalation,
+    TIDSettingsSectionWindow,
+    TIDSettingsSectionOffsets,
+    TIDSettingsSectionReset
+};
 
 @interface TIDSettingsViewController () <UIDocumentPickerDelegate, UITextFieldDelegate, UIAlertViewDelegate>
 @property (nonatomic, strong) NSArray<NSDictionary *> *offsetRows;
+@property (nonatomic, strong) UISlider *hueSlider;
+@property (nonatomic, assign) BOOL hueSliderTracking;
 @end
 
 @implementation TIDSettingsViewController
@@ -49,58 +61,74 @@
         target:self
         action:@selector(doneTapped)];
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(themeDidChange)
+                                                 name:TIDThemeDidChangeNotification
+                                               object:nil];
+    [self applyTheme];
 }
 
 - (void)viewWillAppear:(BOOL)animated
 {
     [super viewWillAppear:animated];
+    [self applyTheme];
     [self.tableView reloadData];
+}
+
+- (void)dealloc
+{
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
 #pragma mark - Table data
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView
 {
-    return 5;
+    return 6;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
 {
     switch (section) {
-        case 0: return 4; // import, status, resolve, clear
-        case 1: return 3; // mode, proc svuid/svgid, audit token
-        case 2: return 3; // start, bytes, primitive note
-        case 3: return self.offsetRows.count;
-        case 4: return 1; // reset
+        case TIDSettingsSectionAppearance: return [TIDTheme presetIdentifiers].count + 1; // presets + hue
+        case TIDSettingsSectionKernel: return 4; // import, status, resolve, clear
+        case TIDSettingsSectionEscalation: return 3; // mode, proc svuid/svgid, audit token
+        case TIDSettingsSectionWindow: return 3; // start, bytes, primitive note
+        case TIDSettingsSectionOffsets: return self.offsetRows.count;
+        case TIDSettingsSectionReset: return 1;
         default: return 0;
     }
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath
 {
-    if (indexPath.section == 2 && indexPath.row == 2) return 76;
-    if (indexPath.section == 0 && indexPath.row == 1) return 58;
+    if (indexPath.section == TIDSettingsSectionAppearance &&
+        indexPath.row == [TIDTheme presetIdentifiers].count) return 76;
+    if (indexPath.section == TIDSettingsSectionKernel && indexPath.row == 1) return 58;
+    if (indexPath.section == TIDSettingsSectionWindow && indexPath.row == 2) return 76;
     return 44;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
 {
     switch (section) {
-        case 0: return TIDLocalized(@"settingsKernelSection");
-        case 1: return TIDLocalized(@"settingsEscalationSection");
-        case 2: return TIDLocalized(@"settingsWindowSection");
-        case 3: return TIDLocalized(@"settingsOffsetsSection");
-        case 4: return TIDLocalized(@"settingsResetSection");
+        case TIDSettingsSectionAppearance: return TIDLocalized(@"settingsAppearanceSection");
+        case TIDSettingsSectionKernel: return TIDLocalized(@"settingsKernelSection");
+        case TIDSettingsSectionEscalation: return TIDLocalized(@"settingsEscalationSection");
+        case TIDSettingsSectionWindow: return TIDLocalized(@"settingsWindowSection");
+        case TIDSettingsSectionOffsets: return TIDLocalized(@"settingsOffsetsSection");
+        case TIDSettingsSectionReset: return TIDLocalized(@"settingsResetSection");
         default: return nil;
     }
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section
 {
-    if (section == 0) return TIDLocalized(@"settingsKernelFooter");
-    if (section == 1) return TIDLocalized(@"settingsEscalationFooter");
-    if (section == 2) return TIDLocalized(@"settingsWindowFooter");
-    if (section == 3) return TIDLocalized(@"settingsOffsetsFooter");
+    if (section == TIDSettingsSectionAppearance) return TIDLocalized(@"settingsAppearanceFooter");
+    if (section == TIDSettingsSectionKernel) return TIDLocalized(@"settingsKernelFooter");
+    if (section == TIDSettingsSectionEscalation) return TIDLocalized(@"settingsEscalationFooter");
+    if (section == TIDSettingsSectionWindow) return TIDLocalized(@"settingsWindowFooter");
+    if (section == TIDSettingsSectionOffsets) return TIDLocalized(@"settingsOffsetsFooter");
     return nil;
 }
 
@@ -110,6 +138,12 @@
     if (!cell) {
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:identifier];
     }
+    cell.backgroundColor = [TIDTheme cardColor];
+    cell.textLabel.textColor = [TIDTheme textColor];
+    cell.tintColor = [TIDTheme accentColor];
+    UIView *selected = [[UIView alloc] init];
+    selected.backgroundColor = [[TIDTheme accentColor] colorWithAlphaComponent:0.14];
+    cell.selectedBackgroundView = selected;
     return cell;
 }
 
@@ -124,9 +158,61 @@
     field.spellCheckingType = UITextSpellCheckingTypeNo;
     field.clearButtonMode = UITextFieldViewModeWhileEditing;
     field.returnKeyType = UIReturnKeyDone;
+    field.tintColor = [TIDTheme accentColor];
     field.delegate = self;
     field.tag = tag;
     return field;
+}
+
+- (UISwitch *)themedSwitchWithTag:(NSInteger)tag on:(BOOL)on
+{
+    UISwitch *switchView = [[UISwitch alloc] init];
+    switchView.on = on;
+    switchView.tag = tag;
+    switchView.onTintColor = [TIDTheme accentColor];
+    switchView.tintColor = [TIDTheme pillColor];
+    switchView.thumbTintColor = [TIDTheme textColor];
+    switchView.layer.cornerRadius = 16;
+    switchView.layer.shadowColor = [TIDTheme accentColor].CGColor;
+    switchView.layer.shadowOpacity = 0.18;
+    switchView.layer.shadowRadius = 4;
+    switchView.layer.shadowOffset = CGSizeMake(0, 1);
+    switchView.transform = CGAffineTransformMakeScale(0.92, 0.92);
+    [switchView addTarget:self action:@selector(settingSwitchChanged:) forControlEvents:UIControlEventValueChanged];
+    return switchView;
+}
+
+- (UISegmentedControl *)writeModeControlWithSelectedIndex:(NSInteger)index
+{
+    UISegmentedControl *control = [[UISegmentedControl alloc] initWithItems:@[
+        TIDLocalized(@"writeModeDopamine"),
+        TIDLocalized(@"writeModeBlocks"),
+        TIDLocalized(@"writeModeCustom")
+    ]];
+    control.frame = CGRectMake(0, 0, 268, 32);
+    control.selectedSegmentIndex = index;
+    control.tag = 800;
+    control.tintColor = [TIDTheme accentColor];
+    control.layer.cornerRadius = 9;
+    control.layer.borderWidth = 1;
+    control.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
+    [control addTarget:self action:@selector(writeModeChanged:) forControlEvents:UIControlEventValueChanged];
+    return control;
+}
+
+- (UIImage *)swatchImageWithColor:(UIColor *)color
+{
+    CGSize size = CGSizeMake(18, 18);
+    UIGraphicsBeginImageContextWithOptions(size, NO, 0);
+    UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size.width, size.height)
+                                                    cornerRadius:6];
+    [color setFill];
+    [path fill];
+    [[TIDTheme cardBorderColor] setStroke];
+    [path stroke];
+    UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return image;
 }
 
 - (NSString *)kernelCacheStatusText
@@ -148,17 +234,54 @@
     TIDSettings *settings = [TIDSettings shared];
     NSString *identifier = [NSString stringWithFormat:@"tid-settings-%ld-%ld",
                             (long)indexPath.section, (long)indexPath.row];
+    NSArray<NSString *> *presets = [TIDTheme presetIdentifiers];
 
-    if (indexPath.section == 0) {
+    if (indexPath.section == TIDSettingsSectionAppearance) {
+        UITableViewCell *cell = [self cellForTableView:tableView identifier:identifier];
+        if (indexPath.row < presets.count) {
+            NSString *preset = presets[indexPath.row];
+            NSArray<NSString *> *keys = [TIDTheme presetLocalizationKeys];
+            BOOL selected = [[TIDTheme currentPresetIdentifier] isEqualToString:preset];
+            cell.textLabel.text = TIDLocalized(keys[indexPath.row]);
+            cell.textLabel.textColor = selected ? [TIDTheme accentColor] : [TIDTheme textColor];
+            cell.imageView.image = [self swatchImageWithColor:[TIDTheme accentColorForPresetIdentifier:preset]];
+            cell.tintColor = [TIDTheme accentColor];
+            cell.accessoryType = selected ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
+            cell.selectionStyle = UITableViewCellSelectionStyleDefault;
+            return cell;
+        }
+
+        cell.textLabel.text = TIDLocalized(@"themeAccentHue");
+        cell.textLabel.textColor = [TIDTheme textColor];
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        UISlider *slider = [[UISlider alloc] initWithFrame:CGRectMake(0, 0, 220, 30)];
+        slider.minimumValue = 0.0f;
+        slider.maximumValue = 1.0f;
+        slider.value = [TIDTheme accentHue];
+        slider.continuous = YES;
+        slider.minimumTrackTintColor = [TIDTheme accentColor];
+        slider.maximumTrackTintColor = [TIDTheme pillColor];
+        slider.thumbTintColor = [TIDTheme accentColor];
+        [slider addTarget:self action:@selector(hueChanged:) forControlEvents:UIControlEventValueChanged];
+        [slider addTarget:self action:@selector(hueDidBegin:) forControlEvents:UIControlEventTouchDown];
+        [slider addTarget:self action:@selector(hueDidEnd:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
+        self.hueSlider = slider;
+        cell.accessoryView = slider;
+        return cell;
+    }
+
+    if (indexPath.section == TIDSettingsSectionKernel) {
         if (indexPath.row == 1) {
             UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
             if (!cell) {
                 cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:identifier];
             }
+            cell.backgroundColor = [TIDTheme cardColor];
+            cell.textLabel.textColor = [TIDTheme textColor];
             cell.textLabel.text = TIDLocalized(@"kernelCacheStatus");
             cell.detailTextLabel.text = [self kernelCacheStatusText];
             cell.detailTextLabel.numberOfLines = 2;
-            cell.detailTextLabel.textColor = [UIColor secondaryLabelColor];
+            cell.detailTextLabel.textColor = [TIDTheme secondaryTextColor];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
             return cell;
         }
@@ -167,45 +290,33 @@
         if (indexPath.row == 2) cell.textLabel.text = TIDLocalized(@"resolveKernelOffsets");
         if (indexPath.row == 3) {
             cell.textLabel.text = TIDLocalized(@"clearKernelCache");
-            cell.textLabel.textColor = [UIColor systemRedColor];
+            cell.textLabel.textColor = [TIDTheme failureColor];
         }
         return cell;
     }
 
-    if (indexPath.section == 1) {
+    if (indexPath.section == TIDSettingsSectionEscalation) {
         UITableViewCell *cell = [self cellForTableView:tableView identifier:identifier];
         if (indexPath.row == 0) {
             cell.textLabel.text = TIDLocalized(@"writeMode");
-            UISegmentedControl *control = [[UISegmentedControl alloc] initWithItems:@[
-                TIDLocalized(@"writeModeDopamine"),
-                TIDLocalized(@"writeModeBlocks"),
-                TIDLocalized(@"writeModeCustom")
-            ]];
-            control.frame = CGRectMake(0, 0, 268, 32);
-            control.selectedSegmentIndex = settings.writeMode;
-            control.tag = 800;
-            [control addTarget:self action:@selector(writeModeChanged:) forControlEvents:UIControlEventValueChanged];
-            cell.accessoryView = control;
+            cell.accessoryView = [self writeModeControlWithSelectedIndex:settings.writeMode];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
             return cell;
         }
-        UISwitch *switchView = [[UISwitch alloc] init];
-        switchView.on = indexPath.row == 1 ? settings.dopamineCompat : settings.patchAuditToken;
-        switchView.tag = 810 + indexPath.row;
-        [switchView addTarget:self action:@selector(settingSwitchChanged:) forControlEvents:UIControlEventValueChanged];
-        cell.accessoryView = switchView;
-        cell.selectionStyle = UITableViewCellSelectionStyleNone;
         cell.textLabel.text = indexPath.row == 1 ? TIDLocalized(@"dopamineCompat") : TIDLocalized(@"patchAuditToken");
+        cell.accessoryView = [self themedSwitchWithTag:810 + indexPath.row
+                                                   on:indexPath.row == 1 ? settings.dopamineCompat : settings.patchAuditToken];
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
         return cell;
     }
 
-    if (indexPath.section == 2) {
+    if (indexPath.section == TIDSettingsSectionWindow) {
         if (indexPath.row == 2) {
             UITableViewCell *cell = [self cellForTableView:tableView identifier:identifier];
             cell.textLabel.text = TIDLocalized(@"writeWindowNote");
             cell.textLabel.font = [UIFont systemFontOfSize:12];
             cell.textLabel.numberOfLines = 3;
-            cell.textLabel.textColor = [UIColor secondaryLabelColor];
+            cell.textLabel.textColor = [TIDTheme secondaryTextColor];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
             return cell;
         }
@@ -223,7 +334,7 @@
         return cell;
     }
 
-    if (indexPath.section == 3) {
+    if (indexPath.section == TIDSettingsSectionOffsets) {
         NSDictionary *row = self.offsetRows[indexPath.row];
         NSString *key = row[@"key"];
         uint32_t defaultValue = [row[@"default"] unsignedIntValue];
@@ -238,19 +349,26 @@
 
     UITableViewCell *cell = [self cellForTableView:tableView identifier:identifier];
     cell.textLabel.text = TIDLocalized(@"resetSettings");
-    cell.textLabel.textColor = [UIColor systemRedColor];
+    cell.textLabel.textColor = [TIDTheme failureColor];
     return cell;
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
 {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (indexPath.section == 0) {
+    if (indexPath.section == TIDSettingsSectionAppearance) {
+        NSArray<NSString *> *presets = [TIDTheme presetIdentifiers];
+        if (indexPath.row < presets.count) {
+            [TIDTheme setPresetIdentifier:presets[indexPath.row]];
+        }
+        return;
+    }
+    if (indexPath.section == TIDSettingsSectionKernel) {
         if (indexPath.row == 0) [self importKernelCache];
         if (indexPath.row == 2) [self resolveKernelCacheOffsets];
         if (indexPath.row == 3) [self clearKernelCache];
     }
-    if (indexPath.section == 4) [self resetSettings];
+    if (indexPath.section == TIDSettingsSectionReset) [self resetSettings];
 }
 
 #pragma mark - Controls
@@ -272,6 +390,72 @@
         [TIDSettings shared].dopamineCompat = switchView.on;
     } else if (switchView.tag == 812) {
         [TIDSettings shared].patchAuditToken = switchView.on;
+    }
+}
+
+- (void)hueChanged:(UISlider *)slider
+{
+    [TIDTheme setAccentHue:slider.value];
+}
+
+- (void)hueDidBegin:(UISlider *)slider
+{
+    self.hueSliderTracking = YES;
+}
+
+- (void)hueDidEnd:(UISlider *)slider
+{
+    self.hueSliderTracking = NO;
+    [[TIDSettings shared] save];
+    [self.tableView reloadData];
+}
+
+- (void)themeDidChange
+{
+    [self applyTheme];
+    if (!self.hueSliderTracking) {
+        [self.tableView reloadData];
+    }
+}
+
+- (void)applyTheme
+{
+    UIColor *accent = [TIDTheme accentColor];
+    self.view.backgroundColor = [TIDTheme backgroundColor];
+    self.tableView.backgroundColor = [TIDTheme backgroundColor];
+    self.tableView.separatorColor = [TIDTheme cardBorderColor];
+    self.tableView.tintColor = accent;
+
+    UINavigationBar *bar = self.navigationController.navigationBar;
+    bar.barTintColor = [TIDTheme backgroundColor];
+    bar.tintColor = accent;
+    bar.translucent = NO;
+    bar.titleTextAttributes = @{NSForegroundColorAttributeName: [TIDTheme textColor]};
+
+    if (self.hueSlider) {
+        self.hueSlider.minimumTrackTintColor = accent;
+        self.hueSlider.maximumTrackTintColor = [TIDTheme pillColor];
+        self.hueSlider.thumbTintColor = accent;
+    }
+    for (UITableViewCell *cell in self.tableView.visibleCells) {
+        cell.backgroundColor = [TIDTheme cardColor];
+        cell.tintColor = accent;
+        UIView *selected = [[UIView alloc] init];
+        selected.backgroundColor = [accent colorWithAlphaComponent:0.14];
+        cell.selectedBackgroundView = selected;
+        if ([cell.accessoryView isKindOfClass:[UISwitch class]]) {
+            UISwitch *switchView = (UISwitch *)cell.accessoryView;
+            switchView.onTintColor = accent;
+            switchView.tintColor = [TIDTheme pillColor];
+            switchView.thumbTintColor = [TIDTheme textColor];
+        } else if ([cell.accessoryView isKindOfClass:[UISegmentedControl class]]) {
+            ((UISegmentedControl *)cell.accessoryView).tintColor = accent;
+        } else if ([cell.accessoryView isKindOfClass:[UISlider class]]) {
+            UISlider *slider = (UISlider *)cell.accessoryView;
+            slider.minimumTrackTintColor = accent;
+            slider.maximumTrackTintColor = [TIDTheme pillColor];
+            slider.thumbTintColor = accent;
+        }
     }
 }
 
@@ -456,6 +640,7 @@
     [alert addAction:[UIAlertAction actionWithTitle:TIDLocalized(@"resetSettings")
         style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
             [[TIDSettings shared] reset];
+            [TIDTheme resetTheme];
             [self.tableView reloadData];
         }]];
     [self presentViewController:alert animated:YES completion:nil];

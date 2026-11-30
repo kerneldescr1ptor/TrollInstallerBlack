@@ -13,6 +13,8 @@ extern NSString * const TIDSettingCustomStartKey;
 extern NSString * const TIDSettingCustomBytesKey;
 extern NSString * const TIDSettingDopamineCompatKey;
 extern NSString * const TIDSettingPatchAuditTokenKey;
+extern NSString * const TIDSettingThemeKey;
+extern NSString * const TIDSettingAccentHueKey;
 
 extern NSString * const TIDSettingProcROOffsetKey;
 extern NSString * const TIDSettingProcPIDOffsetKey;
@@ -42,6 +44,8 @@ extern NSString * const TIDSettingKernelVersionKey;
 @property (nonatomic, assign) uint32_t customBytes;
 @property (nonatomic, assign) BOOL dopamineCompat;
 @property (nonatomic, assign) BOOL patchAuditToken;
+@property (nonatomic, copy) NSString *themeIdentifier;
+@property (nonatomic, assign) CGFloat accentHue;
 @property (nonatomic, assign) BOOL kernelCacheOffsets;
 @property (nonatomic, copy, nullable) NSString *kernelVersion;
 

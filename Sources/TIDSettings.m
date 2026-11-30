@@ -5,6 +5,8 @@ NSString * const TIDSettingCustomStartKey = @"TID.customStart";
 NSString * const TIDSettingCustomBytesKey = @"TID.customBytes";
 NSString * const TIDSettingDopamineCompatKey = @"TID.dopamineCompat";
 NSString * const TIDSettingPatchAuditTokenKey = @"TID.patchAuditToken";
+NSString * const TIDSettingThemeKey = @"TID.theme";
+NSString * const TIDSettingAccentHueKey = @"TID.accentHue";
 
 NSString * const TIDSettingProcROOffsetKey = @"TID.offset.proc.proc_ro";
 NSString * const TIDSettingProcPIDOffsetKey = @"TID.offset.proc.pid";
@@ -24,6 +26,9 @@ NSString * const TIDSettingTaskTokensOffsetKey = @"TID.offset.proc_ro.task_token
 NSString * const TIDSettingAuditTokenOffsetKey = @"TID.offset.task_token_ro.audit_token";
 NSString * const TIDSettingKernelCacheOffsetsKey = @"TID.kernelCacheOffsets";
 NSString * const TIDSettingKernelVersionKey = @"TID.kernelVersion";
+
+static NSString * const TIDDefaultThemeIdentifier = @"default";
+static CGFloat const TIDDefaultAccentHue = 0.38f;
 
 static NSDictionary<NSString *, NSNumber *> *TIDDefaultOffsets(void)
 {
@@ -103,6 +108,12 @@ static NSDictionary<NSString *, NSNumber *> *TIDDefaultOffsets(void)
     }
     if ([self.defaults objectForKey:TIDSettingPatchAuditTokenKey] == nil) {
         [self.defaults setBool:NO forKey:TIDSettingPatchAuditTokenKey];
+    }
+    if ([self.defaults objectForKey:TIDSettingThemeKey] == nil) {
+        [self.defaults setObject:TIDDefaultThemeIdentifier forKey:TIDSettingThemeKey];
+    }
+    if ([self.defaults objectForKey:TIDSettingAccentHueKey] == nil) {
+        [self.defaults setFloat:TIDDefaultAccentHue forKey:TIDSettingAccentHueKey];
     }
     if ([self.defaults objectForKey:TIDSettingKernelCacheOffsetsKey] == nil) {
         [self.defaults setBool:NO forKey:TIDSettingKernelCacheOffsetsKey];
@@ -195,6 +206,36 @@ static NSDictionary<NSString *, NSNumber *> *TIDDefaultOffsets(void)
     [self setBool:patchAuditToken forKey:TIDSettingPatchAuditTokenKey];
 }
 
+- (NSString *)themeIdentifier
+{
+    NSString *value = [self.defaults stringForKey:TIDSettingThemeKey];
+    return value.length ? value : TIDDefaultThemeIdentifier;
+}
+
+- (void)setThemeIdentifier:(NSString *)themeIdentifier
+{
+    [self.defaults setObject:(themeIdentifier.length ? themeIdentifier : TIDDefaultThemeIdentifier)
+                      forKey:TIDSettingThemeKey];
+    [self.defaults synchronize];
+}
+
+- (CGFloat)accentHue
+{
+    if ([self.defaults objectForKey:TIDSettingAccentHueKey] == nil) return TIDDefaultAccentHue;
+    CGFloat value = [self.defaults floatForKey:TIDSettingAccentHueKey];
+    if (value < 0.0f || value >= 1.0f) return TIDDefaultAccentHue;
+    return value;
+}
+
+- (void)setAccentHue:(CGFloat)accentHue
+{
+    CGFloat value = accentHue;
+    if (value < 0.0f) value = 0.0f;
+    if (value >= 1.0f) value = 0.999f;
+    [self.defaults setFloat:value forKey:TIDSettingAccentHueKey];
+    [self.defaults synchronize];
+}
+
 - (BOOL)kernelCacheOffsets
 {
     return [self boolForKey:TIDSettingKernelCacheOffsetsKey default:NO];
@@ -226,10 +267,10 @@ static NSDictionary<NSString *, NSNumber *> *TIDDefaultOffsets(void)
     if (self.writeMode == TIDUcredWriteModeBlock32) mode = @"block32";
     if (self.writeMode == TIDUcredWriteModeCustom) mode = @"custom";
     return [NSString stringWithFormat:
-            @"mode=%@ start=0x%x bytes=%u dopamineCompat=%d auditToken=%d kernelOffsets=%d procRO=0x%x ucred=0x%x uid=0x%x labelSlot=0x%x procSVUID=0x%x",
+            @"mode=%@ start=0x%x bytes=%u dopamineCompat=%d auditToken=%d kernelOffsets=%d theme=%@ hue=%.3f procRO=0x%x ucred=0x%x uid=0x%x labelSlot=0x%x procSVUID=0x%x",
             mode, self.customStart, self.customBytes,
             self.dopamineCompat ? 1 : 0, self.patchAuditToken ? 1 : 0,
-            self.kernelCacheOffsets ? 1 : 0,
+            self.kernelCacheOffsets ? 1 : 0, self.themeIdentifier, (double)self.accentHue,
             [self offsetForKey:TIDSettingProcROOffsetKey default:0x18],
             [self offsetForKey:TIDSettingProcROUcredOffsetKey default:0x20],
             [self offsetForKey:TIDSettingUcredUIDOffsetKey default:0x18],
@@ -247,6 +288,7 @@ static NSDictionary<NSString *, NSNumber *> *TIDDefaultOffsets(void)
     NSArray *keys = @[
         TIDSettingWriteModeKey, TIDSettingCustomStartKey, TIDSettingCustomBytesKey,
         TIDSettingDopamineCompatKey, TIDSettingPatchAuditTokenKey,
+        TIDSettingThemeKey, TIDSettingAccentHueKey,
         TIDSettingKernelCacheOffsetsKey, TIDSettingKernelVersionKey
     ];
     for (NSString *key in keys) [self.defaults removeObjectForKey:key];

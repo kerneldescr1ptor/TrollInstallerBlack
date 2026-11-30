@@ -15,6 +15,7 @@ TrollInstallerDark_FILES = \
 	Sources/TIDAnimatedLogView.m \
 	Sources/TIDRecovery.m \
 	Sources/TIDLanguage.m \
+	Sources/TIDTheme.m \
 	Sources/TIDSettings.m \
 	Sources/TIDSettingsViewController.m \
 	Sources/TIDDevice.m \
