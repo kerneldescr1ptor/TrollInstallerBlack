@@ -18,7 +18,9 @@ static bool ispac(void) {
         return false;
     }
 
-    return (cpusubtype == CPU_SUBTYPE_ARM64E);
+    // Match Dopamine: ignore CPU_SUBTYPE capability bits. Otherwise XPACI is
+    // skipped on a PAC device and ds_kreadptr() returns a signed pointer.
+    return (cpusubtype & ~0xff000000u) == CPU_SUBTYPE_ARM64E;
 }
 
 static bool gispac(void) {

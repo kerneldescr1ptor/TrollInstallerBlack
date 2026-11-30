@@ -525,8 +525,9 @@ bool is_pac_supported(void) {
     cpu_subtype_t cpusubtype = 0;
     size_t sz = sizeof(cpusubtype);
     if (sysctlbyname("hw.cpusubtype", &cpusubtype, &sz, NULL, 0) != 0) return false;
-    if (cpusubtype == CPU_SUBTYPE_ARM64E) return true;
-    return false;
+    // Dopamine masks CPU capability bits before comparing. An exact equality
+    // check can miss arm64e devices and leave PAC-signed pointers unstripped.
+    return (cpusubtype & ~0xff000000u) == CPU_SUBTYPE_ARM64E;
 }
 
 static bool is_ipad_device(void) {

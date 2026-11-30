@@ -3,7 +3,7 @@
 #import "TIDLanguage.h"
 #include "Lara/darksword.h"
 
-static NSString *const kTIDRecoveryBuild = @"SAFE-PE-v6";
+static NSString *const kTIDRecoveryBuild = @"SAFE-PE-v9";
 
 // One of these is always shown in the post-reboot banner. If a record is
 // missing, corrupt or from another build, we show "unknown-stage" instead of
@@ -19,6 +19,7 @@ static NSArray<NSString *> *TIDKnownStages(void)
 			@"pac-ok",
 			@"pe-start",
 			@"pe-check-version",
+			@"pe-check-ready",
 			@"pe-check-offsets",
 			@"pe-resolve-proc",
 			@"pe-read-proc-ro",
@@ -29,6 +30,10 @@ static NSArray<NSString *> *TIDKnownStages(void)
 			@"writing-ucred-block1",
 			@"ucred-block1-ok",
 			@"writing-ucred-block2",
+			@"ucred-block2-ok",
+			@"writing-ucred-block3",
+			@"ucred-block3-ok",
+			@"writing-ucred-block4",
 			@"pe-ucred-root-ok",
 			@"writing-label-sandbox",
 			@"pe-label-cleared",
@@ -209,13 +214,18 @@ static NSArray<NSString *> *TIDKnownStages(void)
 	if ([stage isEqualToString:@"writing-ucred-block1"] ||
 	    [stage isEqualToString:@"ucred-block1-ok"] ||
 	    [stage isEqualToString:@"writing-ucred-block2"] ||
+	    [stage isEqualToString:@"ucred-block2-ok"] ||
+	    [stage isEqualToString:@"writing-ucred-block3"] ||
+	    [stage isEqualToString:@"ucred-block3-ok"] ||
+	    [stage isEqualToString:@"writing-ucred-block4"] ||
 	    [stage isEqualToString:@"pe-ucred-root-ok"] ||
 	    [stage isEqualToString:@"writing-label-sandbox"] ||
 	    [stage isEqualToString:@"pe-label-cleared"] ||
 	    [stage isEqualToString:@"pe-validated-before-writes"]) {
 		return TIDLocalized(@"errKernelWrite");
 	}
-	if ([stage isEqualToString:@"pe-check-version"] || [stage isEqualToString:@"pe-check-offsets"] ||
+	if ([stage isEqualToString:@"pe-check-version"] || [stage isEqualToString:@"pe-check-ready"] ||
+	    [stage isEqualToString:@"pe-check-offsets"] ||
 	    [stage isEqualToString:@"pe-resolve-proc"] || [stage isEqualToString:@"pe-read-proc-ro"] ||
 	    [stage isEqualToString:@"pe-read-ucred"] || [stage isEqualToString:@"pe-read-label"] ||
 	    [stage isEqualToString:@"pe-read-sandbox-slot"]) {

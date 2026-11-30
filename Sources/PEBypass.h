@@ -2,11 +2,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-// Dopamine-derived launchd lookup and privilege escalation.
-// Returns a kernel pointer to launchd's proc, or 0 when all fallbacks fail.
-uint64_t TIDFindLaunchdProc(void);
-
-// Patches our ucred in the Dopamine style and unsandboxes the process.
+// Patches our ucred with the deterministic Dopamine iOS 17 sequence and
+// unsandboxes the process. No launchd lookup, ucred swap or SMR guessing.
 BOOL TIDAcquireRootAndUnsandbox(void);
 
 NS_ASSUME_NONNULL_END

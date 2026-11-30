@@ -110,7 +110,7 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 
 	[self log:[NSString stringWithFormat:@"Device: %@ on iOS %@", device.modelIdentifier, device.systemVersion]];
 	NSDictionary *bundleInfo = [[NSBundle mainBundle] infoDictionary];
-	[self log:[NSString stringWithFormat:@"[info] build=SAFE-PE-v6 version=%@ bundle=%@ executable=%@",
+	[self log:[NSString stringWithFormat:@"[info] build=SAFE-PE-v9 version=%@ bundle=%@ executable=%@",
 	           bundleInfo[@"CFBundleShortVersionString"] ?: @"?",
 	           bundleInfo[@"CFBundleIdentifier"] ?: @"?",
 	           bundleInfo[@"CFBundleExecutable"] ?: @"?"]];

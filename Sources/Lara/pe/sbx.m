@@ -66,7 +66,7 @@ static bool ispac(void) {
     if (sysctlbyname("hw.cpusubtype", &cpusubtype, &sz, NULL, 0) != 0) {
         return false;
     }
-    return cpusubtype == CPU_SUBTYPE_ARM64E;
+    return (cpusubtype & ~0xff000000u) == CPU_SUBTYPE_ARM64E;
 }
 
 static inline uint64_t xpaci(uint64_t a) {

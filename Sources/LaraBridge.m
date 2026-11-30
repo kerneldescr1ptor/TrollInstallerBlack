@@ -8,7 +8,6 @@
 #include "Lara/offsets.h"
 #include "Lara/utils.h"
 #include "Lara/TaskRop/pac.h"
-#include "Lara/pe/sbx.h"
 
 static void TIDLaraLog(const char *message)
 {
@@ -75,11 +74,11 @@ BOOL TIDRunPacSetup(void)
 
 BOOL TIDRunSandboxBypass(void)
 {
-	[[TIDLogger sharedLogger] log:@"Unsandboxing with SAFE-PE-v6 (Dopamine direct ucred/label patch)"];
+	[[TIDLogger sharedLogger] log:@"Unsandboxing with SAFE-PE-v9 (deterministic Dopamine iOS 17 ucred/label patch)"];
+	[[TIDLogger sharedLogger] log:@"Disabled Lara sbx_ucredbyproc/SMR/proc-list fallbacks: they dereference guessed kernel pointers and can panic iOS 17"];
 	[[TIDLogger sharedLogger] log:@"Skipping Lara sbx_escape chain patching: it rewrites sandbox extension objects in kernel memory and can panic iOS 17; the single label write removes the policy instead"];
 	[[TIDLogger sharedLogger] log:@"[stage] pe-start"];
 	[[TIDRecovery shared] setStage:@"pe-start" detail:nil];
-	sbx_setlogcallback(TIDLaraLog);
 
 	// Everything up to this point must reach the bridge before kernel writes.
 	[[TIDLogger sharedLogger] flushSync];
