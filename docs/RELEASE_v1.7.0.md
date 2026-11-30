@@ -43,7 +43,7 @@ The recurring `uid write did not take effect. uid=501 gid=501` is addressed in S
 
 **This is still a beta.** It can reboot the device, fail during exploitation, leave the app inconsistent or require a restore. Use it only on a device whose data you can afford to lose. **I take no responsibility for other people's devices.**
 
-The kernel-patch reboot is **not claimed fixed**. If a reboot or a new error occurs, send the last `[stage]`/`[!]` line or the tail of `Documents\TIDAutoFix.log`.
+User testing of v1.6.0 and v1.7.0 reported **no reboot**. This is an observation, not a claim that the kernel-patch reboot is fixed. If a reboot or a new error occurs, send the last `[stage]`/`[!]` line or the tail of `Documents\TIDAutoFix.log`.
 
 **Tested devices:**
 
@@ -89,7 +89,7 @@ v1.7.0 добавляет экран настроек и изменяет пос
 
 **Это всё ещё бета.** Она может перезагрузить устройство, упасть на этапе эксплуатации, оставить приложение в несогласованном состоянии или потребовать восстановления. Используйте только на устройстве, данные которого вы готовы потерять. **Я не беру ответственности за чужие устройства.**
 
-Ребут вокруг патча ядра **не объявлен исправленным**. Если произойдёт ребут или появится новая ошибка, пришлите последнюю строку `[stage]`/`[!]` или хвост `Documents\TIDAutoFix.log`.
+По сообщению пользователя, в v1.6.0 и v1.7.0 **ребутов не было**. Это наблюдение, а не заявление о том, что ребут вокруг патча ядра исправлен. Если ребут или новая ошибка всё же произойдут, пришлите последнюю строку `[stage]`/`[!]` или хвост `Documents\TIDAutoFix.log`.
 
 **Протестированные устройства:**
 

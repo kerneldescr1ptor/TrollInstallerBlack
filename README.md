@@ -50,7 +50,7 @@ The package published in `packages/TrollInstallerDark.ipa` is the current beta b
 3. **Optional diagnostics bridge.** If automatic log forwarding is required, start `autofix_bridge.py` on the computer. Logs are always written locally to `Documents/TIDAutoFix.log` even when the bridge is unreachable.
 4. **Launch the installer.** Open the app and select **English** or **Russian** with the language button if needed. **Settings** is available for kernelcache import, PE offsets, write mode and logical write-window size; defaults are correct for iOS 17.0-17.3.1.
 5. **Start installation.** Tap **Install TrollStore**. The app runs DarkSword, PAC gadget setup, Dopamine-derived privilege escalation, extraction of `TrollStore.tar`, replacement of the Tips executable with TrollStore Helper, and immediate helper execution to install TrollStore.
-6. **A reboot may still occur.** The kernel-patch reboot is under investigation and is **not claimed fixed**. After a reboot, reopen the app; a red banner shows the last recorded stage, error and build identifier. Tap **Diagnostics** for raw recovery files.
+6. **A reboot may still occur.** User testing of v1.6.0 and v1.7.0 reported no reboot, but the kernel-patch reboot is under investigation and is **not claimed fixed**. After a reboot, reopen the app; a red banner shows the last recorded stage, error and build identifier. Tap **Diagnostics** for raw recovery files.
 7. **Verify completion.** A successful run replaces `Tips.app/Tips` with TrollStore Helper, keeps the original as `Tips.original`, and sets `CFBundleDisplayName` to `TrollStore Helper`.
 8. **Report failures.** Send the last `[stage]`/`[!]` line or the tail of `Documents/TIDAutoFix.log`. The stage name identifies the exact operation that must be changed.
 

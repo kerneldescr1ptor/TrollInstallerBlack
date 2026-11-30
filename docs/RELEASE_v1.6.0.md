@@ -36,7 +36,7 @@ v1.6.0 is a UI update. The privilege escalation path is unchanged from v1.5.0 / 
 
 **This is still a beta.** It can reboot the device, fail during exploitation, leave the app inconsistent or require a restore. Use it only on a device whose data you can afford to lose. **I take no responsibility for other people's devices.**
 
-The reboot around the kernel patch is **not claimed fixed**. This release changes only the interface and uses the same v1.5.0 exploit path. If a reboot or a new error occurs, send the last `[stage]`/`[!]` line or the tail of `Documents\TIDAutoFix.log`.
+User testing of v1.6.0 and v1.7.0 reported **no reboot**. This release changes only the interface and uses the same v1.5.0 exploit path. The reboot around the kernel patch is **not claimed fixed**. If a reboot or a new error occurs, send the last `[stage]`/`[!]` line or the tail of `Documents\TIDAutoFix.log`.
 
 **Tested devices:**
 
@@ -75,7 +75,7 @@ v1.6.0 — обновление интерфейса. Путь повышени�
 
 **Это всё ещё бета.** Она может перезагрузить устройство, упасть на этапе эксплуатации, оставить приложение в несогласованном состоянии или потребовать восстановления. Используйте только на устройстве, данные которого вы готовы потерять. **Я не беру ответственности за чужие устройства.**
 
-Ребут вокруг патча ядра **не объявлен исправленным**. Эта версия меняет только интерфейс и использует тот же путь эксплуатации, что и v1.5.0. Если произойдёт ребут или появится новая ошибка, пришлите последнюю строку `[stage]`/`[!]` или хвост `Documents\TIDAutoFix.log`.
+По сообщению пользователя, в v1.6.0 и v1.7.0 **ребутов не было**. Эта версия меняет только интерфейс и использует тот же путь эксплуатации, что и v1.5.0. Ребут вокруг патча ядра **не объявлен исправленным**. Если ребут или новая ошибка всё же произойдут, пришлите последнюю строку `[stage]`/`[!]` или хвост `Documents\TIDAutoFix.log`.
 
 **Протестированные устройства:**
 
