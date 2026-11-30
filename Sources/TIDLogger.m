@@ -151,7 +151,7 @@ NSString *TIDLogElapsedString(void)
 - (NSData *)payloadForText:(NSString *)text
 {
 	NSMutableDictionary *payload = [NSMutableDictionary dictionary];
-	payload[@"source"] = @"TrollInstallerDark";
+	payload[@"source"] = @"TrollInstallerBlack";
 	payload[@"device"] = [UIDevice currentDevice].model ?: @"iOS";
 	payload[@"systemVersion"] = [UIDevice currentDevice].systemVersion ?: @"unknown";
 	payload[@"log"] = text;

@@ -1,4 +1,4 @@
-# TheosWin build for the Objective-C port of TrollInstallerDark
+# TheosWin build for the Objective-C port of TrollInstallerBlack
 # TheosWin: https://github.com/CacheW/TheosWin
 
 ARCHS = arm64
@@ -6,9 +6,9 @@ TARGET = iphone:clang:16.5:17.0
 
 include $(THEOS)/makefiles/common.mk
 
-APPLICATION_NAME = TrollInstallerDark
+APPLICATION_NAME = TrollInstallerBlack
 
-TrollInstallerDark_FILES = \
+TrollInstallerBlack_FILES = \
 	Sources/main.m \
 	Sources/TIDAppDelegate.m \
 	Sources/TIDLogger.m \
@@ -40,9 +40,9 @@ TrollInstallerDark_FILES = \
 	Sources/Lara/TaskRop/vm.m \
 	Sources/Lara/TaskRop/findcachedataoff.m
 
-TrollInstallerDark_FRAMEWORKS = UIKit Foundation CoreFoundation Security QuartzCore
-TrollInstallerDark_LIBRARIES = archive xpf grabkernel2
-TrollInstallerDark_CFLAGS = -fobjc-arc -Wno-everything \
+TrollInstallerBlack_FRAMEWORKS = UIKit Foundation CoreFoundation Security QuartzCore
+TrollInstallerBlack_LIBRARIES = archive xpf grabkernel2
+TrollInstallerBlack_CFLAGS = -fobjc-arc -Wno-everything \
 	-include $(CURDIR)/Sources/Lara/compat_cpu.h \
 	-I$(CURDIR)/Sources \
 	-I$(CURDIR)/Sources/Lara \
@@ -53,7 +53,7 @@ TrollInstallerDark_CFLAGS = -fobjc-arc -Wno-everything \
 	-I$(CURDIR)/../TrollInstallerX/External/include \
 	-I$(CURDIR)/../TrollInstallerX/External/include/libarchive \
 	-I$(CURDIR)/../TrollInstallerX/External/include/choma
-TrollInstallerDark_LDFLAGS = -rpath @executable_path/Frameworks
+TrollInstallerBlack_LDFLAGS = -rpath @executable_path/Frameworks
 
 # Signing is done in build.sh with ldid and the bundled entitlements
 TARGET_CODESIGN = true

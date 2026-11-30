@@ -125,7 +125,7 @@ static void TIDLogDirectory(NSString *label, NSString *path, NSUInteger limit)
 	TIDLogFreeSpace(@"documents", documents);
 	TIDLogFreeSpace(@"tmp", kTmpRoot);
 	[self log:@"[log] compact progress on screen; full diagnostics in Diagnostics and TIDAutoFix.log"];
-	[self log:@"TrollInstallerDark | made by Tweakinject and by Malcev Demid with Reverse engeenering and OpenCode"];
+	[self log:@"TrollInstallerBlack | made by Tweakinject and by Malcev Demid with Reverse engeenering and OpenCode"];
 	// Make sure the bridge has something even if the exploit reboots the phone.
 	[[TIDLogger sharedLogger] flushSync];
 

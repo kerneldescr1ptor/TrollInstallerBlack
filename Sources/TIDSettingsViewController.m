@@ -92,7 +92,7 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
     switch (section) {
         case TIDSettingsSectionAppearance: return [TIDTheme presetIdentifiers].count + 2; // mode + presets + hue
         case TIDSettingsSectionKernel: return 4; // import, status, resolve, clear
-        case TIDSettingsSectionEscalation: return 3; // mode, proc svuid/svgid, audit token
+        case TIDSettingsSectionEscalation: return 4; // exploit, bypass, proc svuid/svgid, audit token
         case TIDSettingsSectionWindow: return 3; // start, bytes, primitive note
         case TIDSettingsSectionOffsets: return self.offsetRows.count;
         case TIDSettingsSectionReset: return 1;
@@ -198,6 +198,27 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
     control.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
     [control addTarget:self action:@selector(writeModeChanged:) forControlEvents:UIControlEventValueChanged];
     return control;
+}
+
+- (NSString *)bypassModeName:(TIDUcredWriteMode)mode
+{
+    switch (mode) {
+        case TIDUcredWriteModeBlock32: return TIDLocalized(@"writeModeBlocks");
+        case TIDUcredWriteModeCustom: return TIDLocalized(@"writeModeCustom");
+        case TIDUcredWriteModeDopamine:
+        default: return TIDLocalized(@"writeModeDopamine");
+    }
+}
+
+- (UILabel *)valueLabelWithText:(NSString *)text
+{
+    UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 150, 30)];
+    label.text = text;
+    label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
+    label.textColor = [TIDTheme secondaryTextColor];
+    label.textAlignment = NSTextAlignmentRight;
+    label.adjustsFontSizeToFitWidth = YES;
+    return label;
 }
 
 - (UISegmentedControl *)appearanceControlWithSelectedIndex:(NSInteger)index
@@ -324,14 +345,23 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
     if (indexPath.section == TIDSettingsSectionEscalation) {
         UITableViewCell *cell = [self cellForTableView:tableView identifier:identifier];
         if (indexPath.row == 0) {
-            cell.textLabel.text = TIDLocalized(@"writeMode");
-            cell.accessoryView = [self writeModeControlWithSelectedIndex:settings.writeMode];
-            cell.selectionStyle = UITableViewCellSelectionStyleNone;
+            cell.textLabel.text = TIDLocalized(@"exploitRow");
+            cell.accessoryView = [self valueLabelWithText:@"DarkSword"];
+            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+            cell.selectionStyle = UITableViewCellSelectionStyleDefault;
             return cell;
         }
-        cell.textLabel.text = indexPath.row == 1 ? TIDLocalized(@"dopamineCompat") : TIDLocalized(@"patchAuditToken");
-        cell.accessoryView = [self themedSwitchWithTag:810 + indexPath.row
-                                                   on:indexPath.row == 1 ? settings.dopamineCompat : settings.patchAuditToken];
+        if (indexPath.row == 1) {
+            cell.textLabel.text = TIDLocalized(@"bypassRow");
+            cell.accessoryView = [self valueLabelWithText:[self bypassModeName:settings.writeMode]];
+            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+            cell.selectionStyle = UITableViewCellSelectionStyleDefault;
+            return cell;
+        }
+        BOOL isProcSwitch = (indexPath.row == 2);
+        cell.textLabel.text = isProcSwitch ? TIDLocalized(@"dopamineCompat") : TIDLocalized(@"patchAuditToken");
+        cell.accessoryView = [self themedSwitchWithTag:isProcSwitch ? 811 : 812
+                                                   on:isProcSwitch ? settings.dopamineCompat : settings.patchAuditToken];
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         return cell;
     }
@@ -390,6 +420,12 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
         }
         return;
     }
+    if (indexPath.section == TIDSettingsSectionEscalation) {
+        UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
+        if (indexPath.row == 0) [self showExploitChooserFromView:cell ?: self.view];
+        if (indexPath.row == 1) [self showBypassChooserFromView:cell ?: self.view];
+        return;
+    }
     if (indexPath.section == TIDSettingsSectionKernel) {
         if (indexPath.row == 0) [self importKernelCache];
         if (indexPath.row == 2) [self resolveKernelCacheOffsets];
@@ -404,6 +440,65 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
 {
     [[TIDSettings shared] save];
     [self dismissViewControllerAnimated:YES completion:nil];
+}
+
+- (void)presentChooser:(UIAlertController *)alert fromView:(UIView *)view
+{
+    alert.view.tintColor = [TIDTheme accentColor];
+    if (alert.popoverPresentationController) {
+        alert.popoverPresentationController.sourceView = view;
+        alert.popoverPresentationController.sourceRect = view.bounds;
+    }
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)showExploitChooserFromView:(UIView *)view
+{
+    NSString *message = [NSString stringWithFormat:@"%@\n%@",
+        TIDLocalized(@"exploitOnly"), TIDLocalized(@"exploitUnavailable")];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:TIDLocalized(@"exploitTitle")
+        message:message preferredStyle:UIAlertControllerStyleActionSheet];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Lara DarkSword (active)"
+        style:UIAlertActionStyleDefault handler:nil]];
+    UIAlertAction *badRecovery = [UIAlertAction actionWithTitle:@"badRecovery (iOS 15.0-15.4.1)"
+        style:UIAlertActionStyleDefault handler:nil];
+    badRecovery.enabled = NO;
+    [alert addAction:badRecovery];
+    UIAlertAction *relaxin = [UIAlertAction actionWithTitle:@"Relaxin SPTM/PPL (not included)"
+        style:UIAlertActionStyleDefault handler:nil];
+    relaxin.enabled = NO;
+    [alert addAction:relaxin];
+    [alert addAction:[UIAlertAction actionWithTitle:TIDLocalized(@"cancel")
+        style:UIAlertActionStyleCancel handler:nil]];
+    [self presentChooser:alert fromView:view];
+}
+
+- (void)showBypassChooserFromView:(UIView *)view
+{
+    TIDSettings *settings = [TIDSettings shared];
+    TIDUcredWriteMode current = settings.writeMode;
+    NSString *message = [NSString stringWithFormat:TIDLocalized(@"bypassCurrent"),
+                         [self bypassModeName:current]];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:TIDLocalized(@"bypassTitle")
+        message:message preferredStyle:UIAlertControllerStyleActionSheet];
+    NSArray<NSString *> *titles = @[
+        TIDLocalized(@"writeModeDopamine"),
+        TIDLocalized(@"writeModeBlocks"),
+        TIDLocalized(@"writeModeCustom")
+    ];
+    for (NSInteger i = 0; i < titles.count; i++) {
+        TIDUcredWriteMode mode = (TIDUcredWriteMode)i;
+        NSString *prefix = (mode == current) ? @"[x] " : @"[ ] ";
+        NSString *title = [prefix stringByAppendingString:titles[i]];
+        [alert addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            settings.writeMode = mode;
+            [settings save];
+            [self.tableView reloadData];
+        }]];
+    }
+    [alert addAction:[UIAlertAction actionWithTitle:TIDLocalized(@"cancel")
+        style:UIAlertActionStyleCancel handler:nil]];
+    [self presentChooser:alert fromView:view];
 }
 
 - (void)appearanceModeChanged:(UISegmentedControl *)control

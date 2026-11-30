@@ -38,7 +38,7 @@ def find_session_id(cli):
         data = json.loads(out)
         sessions = data.get("data", [])
         for session in sessions:
-            if "TrollInstallerDark" in session.get("title", ""):
+            if "TrollInstallerBlack" in session.get("title", ""):
                 return session["id"]
         return sessions[0]["id"]
     except Exception as exc:
@@ -50,7 +50,7 @@ def send_prompt(log_path, log_text):
     cli = find_cli()
     session_id = find_session_id(cli)
     tail = log_text[-30000:]
-    prompt = f"""AUTOFIX_BRIDGE: устройство прислало новый лог TrollInstallerDark.
+    prompt = f"""AUTOFIX_BRIDGE: устройство прислало новый лог TrollInstallerBlack.
 
 Полный лог: {log_path}
 Последние строки лога:
@@ -63,7 +63,7 @@ def send_prompt(log_path, log_text):
 2. Если лог содержит `root acquired safely by direct ucred patch` И `Successfully installed TrollStore` — ничего не меняй, ответь коротко: `AUTOFIX: success, no changes`.
 3. Иначе найди ПЕРВУЮ сломанную проверку или запись и внеси минимальный безопасный автофикс в `{ROOT}\\Sources\\PEBypass.m` (или тесно связанный файл, если причина вне PE).
 4. ОБЯЗАТЕЛЬНО сохраняй предохранители: только iOS 17.0-17.3.1, валидация proc/proc_ro/ucred/label, readback. НЕ возвращай кражу ucred launchd и НЕ снимай версионный guard — это вызывало ребуты.
-5. Пересобери через `C:\\msys64\\usr\\bin\\bash.exe -lc 'cd /c/dev/TID-Rebuild/TheosWin && bash build.sh'`, проверь `python verify_ipa.py packages/TrollInstallerDark.ipa`, синхронизируй IPA/PEBypass.m/README.md в исходный проект и напиши, что именно исправлено и почему.
+5. Пересобери через `C:\\msys64\\usr\\bin\\bash.exe -lc 'cd /c/dev/TID-Rebuild/TheosWin && bash build.sh'`, проверь `python verify_ipa.py packages/TrollInstallerBlack.ipa`, синхронизируй IPA/PEBypass.m/README.md в исходный проект и напиши, что именно исправлено и почему.
 6. Если причина неоднозначна — не делай рискованный патч, напиши конкретный вопрос.
 """
     data = json.dumps({"text": prompt}, ensure_ascii=False)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build TrollInstallerDark (Objective-C port) with TheosWin on Windows.
+# Build TrollInstallerBlack (Objective-C port) with TheosWin on Windows.
 # Run from MSYS2 bash: bash build.sh
 set -e
 
@@ -13,22 +13,22 @@ LDID=/c/dev/theos/tools-bin/ldid
 make clean >/dev/null 2>&1 || true
 make THEOS="$THEOS"
 
-APP=".theos/obj/debug/TrollInstallerDark.app"
+APP=".theos/obj/debug/TrollInstallerBlack.app"
 mkdir -p "$APP/Frameworks"
 cp Libs/*.dylib "$APP/Frameworks/"
-chmod +x "$APP/TrollInstallerDark" "$APP/Frameworks/"*.dylib
+chmod +x "$APP/TrollInstallerBlack" "$APP/Frameworks/"*.dylib
 
 # Defaults key used by the original project for the fake team ID signature.
 cp ent.plist "$APP/ent.plist"
-"$LDID" -S"ent.plist" "$APP/TrollInstallerDark"
+"$LDID" -S"ent.plist" "$APP/TrollInstallerBlack"
 for dylib in "$APP/Frameworks/"*.dylib; do
 	"$LDID" -S "$dylib"
 done
-chmod +x "$APP/TrollInstallerDark" "$APP/Frameworks/"*.dylib
+chmod +x "$APP/TrollInstallerBlack" "$APP/Frameworks/"*.dylib
 
-rm -rf Payload packages/TrollInstallerDark.ipa
+rm -rf Payload packages/TrollInstallerBlack.ipa
 mkdir -p Payload
 cp -r "$APP" Payload/
-chmod +x Payload/TrollInstallerDark.app/TrollInstallerDark Payload/TrollInstallerDark.app/Frameworks/*.dylib
-python zip_ipa.py packages/TrollInstallerDark.ipa Payload
-echo "IPA: $(pwd)/packages/TrollInstallerDark.ipa"
+chmod +x Payload/TrollInstallerBlack.app/TrollInstallerBlack Payload/TrollInstallerBlack.app/Frameworks/*.dylib
+python zip_ipa.py packages/TrollInstallerBlack.ipa Payload
+echo "IPA: $(pwd)/packages/TrollInstallerBlack.ipa"

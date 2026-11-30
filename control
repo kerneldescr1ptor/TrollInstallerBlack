@@ -1,8 +1,8 @@
-Package: com.tweakinject.trollinstallerdark
-Name: TrollInstallerDark
+Package: com.tweakinject.trollinstallerblack
+Name: TrollInstallerBlack
 Version: 2.0
 Architecture: iphoneos-arm
-Description: TrollInstallerDark rebuilt with TheosWin. DarkSword (lara), PAC and sandbox bypass integration.
+Description: TrollInstallerBlack rebuilt with TheosWin. DarkSword (lara), PAC and sandbox bypass integration.
 Maintainer: Tweakinject and Malcev Demid with Reverse engeenering and OpenCode
 Author: Tweakinject and Malcev Demid with Reverse engeenering and OpenCode
 Section: Applications

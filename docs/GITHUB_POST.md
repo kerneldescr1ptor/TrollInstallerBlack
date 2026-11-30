@@ -1,10 +1,10 @@
-# TrollInstallerDark — TrollStore installer for iOS 17.0-17.3.1
+# TrollInstallerBlack — TrollStore installer for iOS 17.0-17.3.1
 
 TheosWin rebuild — technical report.
 
-**Repository:** https://github.com/kerneldescr1ptor/TrollInstallerDark  
-**Release v1.2.0:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.2.0  
-**Previous release v1.1.0:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.1.0  
+**Repository:** https://github.com/kerneldescr1ptor/TrollInstallerBlack  
+**Release v1.2.0:** https://github.com/kerneldescr1ptor/TrollInstallerBlack/releases/tag/v1.2.0  
+**Previous release v1.1.0:** https://github.com/kerneldescr1ptor/TrollInstallerBlack/releases/tag/v1.1.0  
 **Russian version / Русская версия:** [docs/GITHUB_POST_RU.md](GITHUB_POST_RU.md)  
 **Developed by:** Tweakinject  
 **Co-author:** Malcev Demid  
@@ -16,7 +16,7 @@ TheosWin rebuild — technical report.
 
 ## 1. Purpose
 
-This project is a Windows-native rebuild of TrollInstallerDark. The original product was an iOS application written with SwiftUI and compiled with Xcode. The target environment for this rebuild is **TheosWin on Windows**, therefore the SwiftUI layer was replaced with a hand-written **Objective-C / UIKit** interface. No macOS host and no Xcode installation are used at any point in the build.
+This project is a Windows-native rebuild of TrollInstallerBlack. The original product was an iOS application written with SwiftUI and compiled with Xcode. The target environment for this rebuild is **TheosWin on Windows**, therefore the SwiftUI layer was replaced with a hand-written **Objective-C / UIKit** interface. No macOS host and no Xcode installation are used at any point in the build.
 
 The installer performs the following tasks in one continuous flow:
 
@@ -43,10 +43,10 @@ C:\msys64\usr\bin\bash.exe -lc 'cd /c/dev/TID-Rebuild/TheosWin && bash build.sh'
 Verification command:
 
 ```bash
-python verify_ipa.py packages/TrollInstallerDark.ipa
+python verify_ipa.py packages/TrollInstallerBlack.ipa
 ```
 
-The packer produces `packages/TrollInstallerDark.ipa` with a valid bundle identifier `com.tweakinject.trollinstallerdark`, a valid `Info.plist`, a launch screen, full-screen layout, and the required bundled resources (`TrollStore.tar`, `libgrabkernel2.dylib`, `libxpf.dylib`).
+The packer produces `packages/TrollInstallerBlack.ipa` with a valid bundle identifier `com.tweakinject.trollinstallerblack`, a valid `Info.plist`, a launch screen, full-screen layout, and the required bundled resources (`TrollStore.tar`, `libgrabkernel2.dylib`, `libxpf.dylib`).
 
 The verified IPA SHA-256 for the build described by this report is:
 
@@ -152,7 +152,7 @@ empire took part and actively helped throughout this work.
 The published IPA is the current beta build. Installation is performed on the device itself; no macOS host and no Xcode installation are part of the procedure.
 
 1. **Device preparation.** Use an iPhone or iPad on iOS **17.0 - 17.3.1**. This is the only supported range and it is enforced in the interface, in `TIDDevice.isSupported` and by `MinimumOSVersion` in `Info.plist`. Older versions are rejected before any exploit code runs.
-2. **IPA installation.** Sideload `TrollInstallerDark.ipa` using a developer certificate, AltStore, SideStore, TrollStore, or another available installation method. The bundle identifier is `com.tweakinject.trollinstallerdark`.
+2. **IPA installation.** Sideload `TrollInstallerBlack.ipa` using a developer certificate, AltStore, SideStore, TrollStore, or another available installation method. The bundle identifier is `com.tweakinject.trollinstallerblack`.
 3. **Optional diagnostics bridge.** Start `autofix_bridge.py` on the computer if remote log forwarding is required. Logs are always written locally to `Documents/TIDAutoFix.log`, even when the bridge cannot be reached.
 4. **Application launch.** Open the installer. Select **English** or **Russian** with the language button if required.
 5. **Installation run.** Tap **Install TrollStore**. The application executes the complete chain in one pass: DarkSword kernel exploit, PAC gadget setup, Dopamine-derived privilege escalation, extraction of `TrollStore.tar`, replacement of the Tips executable with TrollStore Helper, and immediate helper execution to install TrollStore.

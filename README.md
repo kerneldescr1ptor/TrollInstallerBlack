@@ -1,14 +1,14 @@
-# TrollInstallerDark — TrollInstaller / TrollStore for iOS 17.0-17.3.1
+# TrollInstallerBlack — TrollInstaller / TrollStore for iOS 17.0-17.3.1
 
 TrollInstaller for **iOS 17.0-17.3.1**. TrollStore installer for iOS 17. A Windows-native TheosWin rebuild using Lara DarkSword and Dopamine-derived privilege escalation.
 
 Русский: **TrollInstaller для iOS 17.0-17.3.1**, установщик TrollStore для iOS 17, пересборка под Windows через TheosWin.
 
-Repository: https://github.com/kerneldescr1ptor/TrollInstallerDark  
-Current release v1.9.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.9.0<br>
-Previous release v1.8.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.8.0
+Repository: https://github.com/kerneldescr1ptor/TrollInstallerBlack  
+Current release v2.0.0: https://github.com/kerneldescr1ptor/TrollInstallerBlack/releases/tag/v2.0.0<br>
+Previous release v1.9.0: https://github.com/kerneldescr1ptor/TrollInstallerBlack/releases/tag/v1.9.0
 
-This folder is the Objective-C/UIKit rebuild of TrollInstallerDark using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit Swift imports on Windows. The supported range is iOS 17.0 through 17.3.1 only; older iOS versions are intentionally not supported by this port.
+This folder is the Objective-C/UIKit rebuild of TrollInstallerBlack using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit Swift imports on Windows. The supported range is iOS 17.0 through 17.3.1 only; older iOS versions are intentionally not supported by this port.
 
 ## Test environment
 
@@ -32,21 +32,21 @@ C:\msys64\usr\bin\bash.exe -lc 'cd /c/dev/TID-Rebuild/TheosWin && bash build.sh'
 Output:
 
 ```text
-packages/TrollInstallerDark.ipa
+packages/TrollInstallerBlack.ipa
 ```
 
 Verify the IPA:
 
 ```bash
-python verify_ipa.py packages/TrollInstallerDark.ipa
+python verify_ipa.py packages/TrollInstallerBlack.ipa
 ```
 
 ## Installation procedure
 
-The package published in `packages/TrollInstallerDark.ipa` is the current beta build. Installation is performed directly on the device; no macOS host and no Xcode installation are involved.
+The package published in `packages/TrollInstallerBlack.ipa` is the current beta build. Installation is performed directly on the device; no macOS host and no Xcode installation are involved.
 
 1. **Prepare the device.** Use an iPhone or iPad on iOS **17.0 - 17.3.1**. This is the only supported range: it is advertised in the interface, enforced by `TIDDevice.isSupported`, and set as `MinimumOSVersion` in `Info.plist`.
-2. **Sideload the IPA.** Install `TrollInstallerDark.ipa` with a developer certificate, AltStore, SideStore, TrollStore, or another available method. Bundle identifier: `com.tweakinject.trollinstallerdark`.
+2. **Sideload the IPA.** Install `TrollInstallerBlack.ipa` with a developer certificate, AltStore, SideStore, TrollStore, or another available method. Bundle identifier: `com.tweakinject.trollinstallerblack`.
 3. **Optional diagnostics bridge.** If automatic log forwarding is required, start `autofix_bridge.py` on the computer. Logs are always written locally to `Documents/TIDAutoFix.log` even when the bridge is unreachable.
 4. **Launch the installer.** Open the app and select **EN** or **RU** with the language button if needed. **Settings** is available for Dark/Light interface mode, color presets, accent hue, kernelcache import, PE offsets, write mode and logical write-window size; defaults are correct for iOS 17.0-17.3.1.
 5. **Start installation.** Tap **Install TrollStore**. The app runs DarkSword, PAC gadget setup, Dopamine-derived privilege escalation, extraction of `TrollStore.tar`, replacement of the Tips executable with TrollStore Helper, and immediate helper execution to install TrollStore.

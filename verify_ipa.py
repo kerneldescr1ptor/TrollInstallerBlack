@@ -10,17 +10,17 @@ with zipfile.ZipFile(path) as zf:
         print("%10s  %s" % (oct(info.external_attr >> 16), info.filename))
     names = {info.filename for info in zf.infolist()}
 required = {
-    "Payload/TrollInstallerDark.app/Info.plist",
-    "Payload/TrollInstallerDark.app/TrollInstallerDark",
-    "Payload/TrollInstallerDark.app/TrollStore.tar",
-    "Payload/TrollInstallerDark.app/Frameworks/libxpf.dylib",
-    "Payload/TrollInstallerDark.app/Frameworks/libgrabkernel2.dylib",
+    "Payload/TrollInstallerBlack.app/Info.plist",
+    "Payload/TrollInstallerBlack.app/TrollInstallerBlack",
+    "Payload/TrollInstallerBlack.app/TrollStore.tar",
+    "Payload/TrollInstallerBlack.app/Frameworks/libxpf.dylib",
+    "Payload/TrollInstallerBlack.app/Frameworks/libgrabkernel2.dylib",
 }
 missing = sorted(required - names)
 if missing:
     raise SystemExit("missing: " + ", ".join(missing))
 with zipfile.ZipFile(path) as zf:
-    info = plistlib.loads(zf.read("Payload/TrollInstallerDark.app/Info.plist"))
+    info = plistlib.loads(zf.read("Payload/TrollInstallerBlack.app/Info.plist"))
 print("bundle id: %s" % info["CFBundleIdentifier"])
 print("executable: %s" % info["CFBundleExecutable"])
 print("min iOS: %s" % info["MinimumOSVersion"])

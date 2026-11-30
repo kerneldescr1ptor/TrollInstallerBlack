@@ -1,10 +1,10 @@
-# TrollInstallerDark — установщик TrollStore для iOS 17.0-17.3.1
+# TrollInstallerBlack — установщик TrollStore для iOS 17.0-17.3.1
 
 Пересборка на TheosWin — технический отчёт.
 
-**Репозиторий:** https://github.com/kerneldescr1ptor/TrollInstallerDark  
-**Release v1.2.0:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.2.0  
-**Предыдущий release v1.1.0:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.1.0  
+**Репозиторий:** https://github.com/kerneldescr1ptor/TrollInstallerBlack  
+**Release v1.2.0:** https://github.com/kerneldescr1ptor/TrollInstallerBlack/releases/tag/v1.2.0  
+**Предыдущий release v1.1.0:** https://github.com/kerneldescr1ptor/TrollInstallerBlack/releases/tag/v1.1.0  
 **Английская версия:** [docs/GITHUB_POST.md](GITHUB_POST.md)  
 **Разработчик:** Tweakinject  
 **Соавтор:** Malcev Demid  
@@ -16,7 +16,7 @@
 
 ## 1. Цель проекта
 
-Проект представляет собой нативную для Windows пересборку TrollInstallerDark. Оригинальное приложение было написано на SwiftUI и собиралось в Xcode. Целевое окружение пересборки — **TheosWin на Windows**, поэтому слой SwiftUI был заменён на вручную написанный интерфейс **Objective-C / UIKit**. На любом этапе сборки не используются macOS и Xcode.
+Проект представляет собой нативную для Windows пересборку TrollInstallerBlack. Оригинальное приложение было написано на SwiftUI и собиралось в Xcode. Целевое окружение пересборки — **TheosWin на Windows**, поэтому слой SwiftUI был заменён на вручную написанный интерфейс **Objective-C / UIKit**. На любом этапе сборки не используются macOS и Xcode.
 
 Установщик выполняет следующие задачи в одном непрерывном процессе:
 
@@ -43,10 +43,10 @@ C:\msys64\usr\bin\bash.exe -lc 'cd /c/dev/TID-Rebuild/TheosWin && bash build.sh'
 Команда проверки:
 
 ```bash
-python verify_ipa.py packages/TrollInstallerDark.ipa
+python verify_ipa.py packages/TrollInstallerBlack.ipa
 ```
 
-Упаковщик создаёт `packages/TrollInstallerDark.ipa` с корректным bundle identifier `com.tweakinject.trollinstallerdark`, корректным `Info.plist`, launch screen, полноэкранной раскладкой и необходимыми ресурсами (`TrollStore.tar`, `libgrabkernel2.dylib`, `libxpf.dylib`).
+Упаковщик создаёт `packages/TrollInstallerBlack.ipa` с корректным bundle identifier `com.tweakinject.trollinstallerblack`, корректным `Info.plist`, launch screen, полноэкранной раскладкой и необходимыми ресурсами (`TrollStore.tar`, `libgrabkernel2.dylib`, `libxpf.dylib`).
 
 SHA-256 проверенного IPA для сборки, описанной в этом отчёте:
 
@@ -152,7 +152,7 @@ empire took part and actively helped throughout this work.
 Опубликованный IPA — текущая бета-сборка. Установка выполняется прямо на устройстве; macOS и Xcode в процедуре не участвуют.
 
 1. **Подготовка устройства.** Используйте iPhone или iPad с iOS **17.0 - 17.3.1**. Это единственный поддерживаемый диапазон; он проверяется в интерфейсе, в `TIDDevice.isSupported` и через `MinimumOSVersion` в `Info.plist`. Более старые версии отклоняются до запуска кода эксплойта.
-2. **Установка IPA.** Установите `TrollInstallerDark.ipa` через сертификат разработчика, AltStore, SideStore, TrollStore или любой другой доступный способ. Bundle identifier: `com.tweakinject.trollinstallerdark`.
+2. **Установка IPA.** Установите `TrollInstallerBlack.ipa` через сертификат разработчика, AltStore, SideStore, TrollStore или любой другой доступный способ. Bundle identifier: `com.tweakinject.trollinstallerblack`.
 3. **Необязательный диагностический мост.** Запустите `autofix_bridge.py` на компьютере, если нужна удалённая пересылка логов. Логи всегда пишутся локально в `Documents/TIDAutoFix.log`, даже если мост недоступен.
 4. **Запуск приложения.** Откройте установщик. При необходимости выберите **English** или **Russian** кнопкой языка.
 5. **Выполнение установки.** Нажмите **Install TrollStore**. Приложение выполняет всю цепочку за один проход: эксплойт DarkSword, настройка PAC-гаджета, повышение привилегий по образцу Dopamine, извлечение `TrollStore.tar`, замена исполняемого файла Tips на TrollStore Helper и немедленный запуск helper для установки TrollStore.
