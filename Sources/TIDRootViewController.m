@@ -93,7 +93,7 @@ static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
 
 	self.heroCard = [[UIView alloc] init];
 	self.heroCard.translatesAutoresizingMaskIntoConstraints = NO;
-	self.heroCard.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
+	self.heroCard.backgroundColor = [TIDTheme cardColor];
 	self.heroCard.layer.cornerRadius = 22;
 	self.heroCard.layer.borderWidth = 1;
 	self.heroCard.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
@@ -191,7 +191,7 @@ static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
 
 	self.logCard = [[UIView alloc] init];
 	self.logCard.translatesAutoresizingMaskIntoConstraints = NO;
-	self.logCard.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
+	self.logCard.backgroundColor = [TIDTheme cardColor];
 	self.logCard.layer.cornerRadius = 18;
 	self.logCard.layer.borderWidth = 1;
 	self.logCard.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
@@ -201,12 +201,12 @@ static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
 	self.logTitleLabel = [[UILabel alloc] init];
 	self.logTitleLabel.translatesAutoresizingMaskIntoConstraints = NO;
 	self.logTitleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
-	self.logTitleLabel.textColor = [UIColor whiteColor];
+	self.logTitleLabel.textColor = [TIDTheme textColor];
 
 	self.logHintLabel = [[UILabel alloc] init];
 	self.logHintLabel.translatesAutoresizingMaskIntoConstraints = NO;
 	self.logHintLabel.font = [UIFont systemFontOfSize:10 weight:UIFontWeightMedium];
-	self.logHintLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.38];
+	self.logHintLabel.textColor = [TIDTheme mutedTextColor];
 	self.logHintLabel.textAlignment = NSTextAlignmentRight;
 
 	UIStackView *logHeader = [[UIStackView alloc] initWithArrangedSubviews:@[
@@ -356,7 +356,7 @@ static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
 	UILabel *label = [[UILabel alloc] init];
 	label.translatesAutoresizingMaskIntoConstraints = NO;
 	label.text = text;
-	label.textColor = [UIColor colorWithWhite:1.0 alpha:bold ? 1.0 : 0.55];
+	label.textColor = bold ? [TIDTheme textColor] : [TIDTheme secondaryTextColor];
 	label.font = bold ? [UIFont systemFontOfSize:size weight:UIFontWeightSemibold] : [UIFont systemFontOfSize:size];
 	label.textAlignment = NSTextAlignmentCenter;
 	return label;
@@ -448,8 +448,8 @@ static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
 	for (UIView *card in @[self.heroCard, self.logCard]) {
 		card.backgroundColor = [TIDTheme cardColor];
 		card.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
-		card.layer.shadowColor = [UIColor blackColor].CGColor;
-		card.layer.shadowOpacity = 0.28;
+		card.layer.shadowColor = [TIDTheme cardShadowColor].CGColor;
+		card.layer.shadowOpacity = [TIDTheme cardShadowOpacity];
 		card.layer.shadowRadius = 16;
 		card.layer.shadowOffset = CGSizeMake(0, 8);
 	}
@@ -458,7 +458,7 @@ static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
 		button.backgroundColor = [TIDTheme pillColor];
 		button.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
 		button.layer.shadowColor = accent.CGColor;
-		button.layer.shadowOpacity = 0.10;
+		button.layer.shadowOpacity = [TIDTheme glowShadowOpacity] * 0.45;
 		button.layer.shadowRadius = 6;
 		button.layer.shadowOffset = CGSizeMake(0, 2);
 		[button setTitleColor:text forState:UIControlStateNormal];
@@ -475,7 +475,7 @@ static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
 	self.recoveryBanner.layer.borderColor = [[TIDTheme failureColor] colorWithAlphaComponent:0.55].CGColor;
 
 	self.statusDot.layer.shadowColor = accent.CGColor;
-	self.statusDot.layer.shadowOpacity = 0.45;
+	self.statusDot.layer.shadowOpacity = [TIDTheme glowShadowOpacity] * 1.7;
 	self.statusDot.layer.shadowRadius = 4;
 	self.statusDot.layer.shadowOffset = CGSizeZero;
 
@@ -484,7 +484,7 @@ static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
 	self.installButton.layer.borderWidth = 1;
 	self.installButton.layer.borderColor = [accent colorWithAlphaComponent:0.45].CGColor;
 	self.installButton.layer.shadowColor = accent.CGColor;
-	self.installButton.layer.shadowOpacity = 0.26;
+	self.installButton.layer.shadowOpacity = [TIDTheme glowShadowOpacity];
 	self.installButton.layer.shadowRadius = 14;
 	self.installButton.layer.shadowOffset = CGSizeMake(0, 8);
 

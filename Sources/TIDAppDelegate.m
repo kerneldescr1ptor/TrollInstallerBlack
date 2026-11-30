@@ -1,5 +1,6 @@
 #import "TIDAppDelegate.h"
 #import "TIDRootViewController.h"
+#import "TIDTheme.h"
 
 @implementation TIDAppDelegate
 
@@ -11,6 +12,7 @@
 	[nav setNavigationBarHidden:YES];
 	self.window.rootViewController = nav;
 	[self.window makeKeyAndVisible];
+	[TIDTheme applyInterfaceStyle];
 	return YES;
 }
 

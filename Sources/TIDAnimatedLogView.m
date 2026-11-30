@@ -71,7 +71,7 @@
 	self.label.text = self.text;
 	self.label.numberOfLines = 2;
 	self.label.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-	self.label.textColor = [UIColor whiteColor];
+	self.label.textColor = [TIDTheme textColor];
 	[self addSubview:self.label];
 	[self addSubview:self.statusImageView];
 

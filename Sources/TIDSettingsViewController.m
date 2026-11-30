@@ -90,7 +90,7 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
 {
     switch (section) {
-        case TIDSettingsSectionAppearance: return [TIDTheme presetIdentifiers].count + 1; // presets + hue
+        case TIDSettingsSectionAppearance: return [TIDTheme presetIdentifiers].count + 2; // mode + presets + hue
         case TIDSettingsSectionKernel: return 4; // import, status, resolve, clear
         case TIDSettingsSectionEscalation: return 3; // mode, proc svuid/svgid, audit token
         case TIDSettingsSectionWindow: return 3; // start, bytes, primitive note
@@ -103,7 +103,7 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath
 {
     if (indexPath.section == TIDSettingsSectionAppearance &&
-        indexPath.row == [TIDTheme presetIdentifiers].count) return 76;
+        indexPath.row == [TIDTheme presetIdentifiers].count + 1) return 76;
     if (indexPath.section == TIDSettingsSectionKernel && indexPath.row == 1) return 58;
     if (indexPath.section == TIDSettingsSectionWindow && indexPath.row == 2) return 76;
     return 44;
@@ -200,6 +200,23 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
     return control;
 }
 
+- (UISegmentedControl *)appearanceControlWithSelectedIndex:(NSInteger)index
+{
+    UISegmentedControl *control = [[UISegmentedControl alloc] initWithItems:@[
+        TIDLocalized(@"appearanceDark"),
+        TIDLocalized(@"appearanceLight")
+    ]];
+    control.frame = CGRectMake(0, 0, 168, 32);
+    control.selectedSegmentIndex = index;
+    control.tag = 820;
+    control.tintColor = [TIDTheme accentColor];
+    control.layer.cornerRadius = 9;
+    control.layer.borderWidth = 1;
+    control.layer.borderColor = [TIDTheme cardBorderColor].CGColor;
+    [control addTarget:self action:@selector(appearanceModeChanged:) forControlEvents:UIControlEventValueChanged];
+    return control;
+}
+
 - (UIImage *)swatchImageWithColor:(UIColor *)color
 {
     CGSize size = CGSizeMake(18, 18);
@@ -238,11 +255,20 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
 
     if (indexPath.section == TIDSettingsSectionAppearance) {
         UITableViewCell *cell = [self cellForTableView:tableView identifier:identifier];
-        if (indexPath.row < presets.count) {
-            NSString *preset = presets[indexPath.row];
+        if (indexPath.row == 0) {
+            cell.textLabel.text = TIDLocalized(@"appearanceMode");
+            cell.textLabel.textColor = [TIDTheme textColor];
+            cell.accessoryView = [self appearanceControlWithSelectedIndex:[TIDTheme appearanceMode]];
+            cell.selectionStyle = UITableViewCellSelectionStyleNone;
+            return cell;
+        }
+
+        NSUInteger presetRow = indexPath.row - 1;
+        if (presetRow < presets.count) {
+            NSString *preset = presets[presetRow];
             NSArray<NSString *> *keys = [TIDTheme presetLocalizationKeys];
             BOOL selected = [[TIDTheme currentPresetIdentifier] isEqualToString:preset];
-            cell.textLabel.text = TIDLocalized(keys[indexPath.row]);
+            cell.textLabel.text = TIDLocalized(keys[presetRow]);
             cell.textLabel.textColor = selected ? [TIDTheme accentColor] : [TIDTheme textColor];
             cell.imageView.image = [self swatchImageWithColor:[TIDTheme accentColorForPresetIdentifier:preset]];
             cell.tintColor = [TIDTheme accentColor];
@@ -358,8 +384,9 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     if (indexPath.section == TIDSettingsSectionAppearance) {
         NSArray<NSString *> *presets = [TIDTheme presetIdentifiers];
-        if (indexPath.row < presets.count) {
-            [TIDTheme setPresetIdentifier:presets[indexPath.row]];
+        NSUInteger presetRow = indexPath.row - 1;
+        if (presetRow < presets.count) {
+            [TIDTheme setPresetIdentifier:presets[presetRow]];
         }
         return;
     }
@@ -377,6 +404,11 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
 {
     [[TIDSettings shared] save];
     [self dismissViewControllerAnimated:YES completion:nil];
+}
+
+- (void)appearanceModeChanged:(UISegmentedControl *)control
+{
+    [TIDTheme setAppearanceMode:(TIDAppearanceMode)control.selectedSegmentIndex];
 }
 
 - (void)writeModeChanged:(UISegmentedControl *)control

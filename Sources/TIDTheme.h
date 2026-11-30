@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TIDSettings.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -7,6 +8,10 @@ NS_ASSUME_NONNULL_BEGIN
 extern NSString * const TIDThemeDidChangeNotification;
 
 @interface TIDTheme : NSObject
+
++ (TIDAppearanceMode)appearanceMode;
++ (void)setAppearanceMode:(TIDAppearanceMode)mode;
++ (void)applyInterfaceStyle;
 
 + (NSArray<NSString *> *)presetIdentifiers;
 + (NSArray<NSString *> *)presetLocalizationKeys;
@@ -31,6 +36,9 @@ extern NSString * const TIDThemeDidChangeNotification;
 + (UIColor *)textColor;
 + (UIColor *)secondaryTextColor;
 + (UIColor *)mutedTextColor;
++ (UIColor *)cardShadowColor;
++ (CGFloat)cardShadowOpacity;
++ (CGFloat)glowShadowOpacity;
 + (NSArray<UIColor *> *)installGradientColors;
 + (NSArray<UIColor *> *)installShineColors;
 

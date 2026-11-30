@@ -8,6 +8,11 @@ typedef NS_ENUM(NSInteger, TIDUcredWriteMode) {
     TIDUcredWriteModeCustom   = 2  // user-selected start + byte count
 };
 
+typedef NS_ENUM(NSInteger, TIDAppearanceMode) {
+    TIDAppearanceModeDark  = 0,
+    TIDAppearanceModeLight = 1
+};
+
 extern NSString * const TIDSettingWriteModeKey;
 extern NSString * const TIDSettingCustomStartKey;
 extern NSString * const TIDSettingCustomBytesKey;
@@ -15,6 +20,7 @@ extern NSString * const TIDSettingDopamineCompatKey;
 extern NSString * const TIDSettingPatchAuditTokenKey;
 extern NSString * const TIDSettingThemeKey;
 extern NSString * const TIDSettingAccentHueKey;
+extern NSString * const TIDSettingAppearanceModeKey;
 
 extern NSString * const TIDSettingProcROOffsetKey;
 extern NSString * const TIDSettingProcPIDOffsetKey;
@@ -46,6 +52,7 @@ extern NSString * const TIDSettingKernelVersionKey;
 @property (nonatomic, assign) BOOL patchAuditToken;
 @property (nonatomic, copy) NSString *themeIdentifier;
 @property (nonatomic, assign) CGFloat accentHue;
+@property (nonatomic, assign) TIDAppearanceMode appearanceMode;
 @property (nonatomic, assign) BOOL kernelCacheOffsets;
 @property (nonatomic, copy, nullable) NSString *kernelVersion;
 

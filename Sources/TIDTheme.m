@@ -60,12 +60,62 @@ static UIColor *TIDThemeColor(CGFloat hue, CGFloat saturation, CGFloat brightnes
 	                       alpha:alpha];
 }
 
+static BOOL TIDThemeIsLightMode(void)
+{
+	return [TIDSettings shared].appearanceMode == TIDAppearanceModeLight;
+}
+
+static UIColor *TIDThemeBaseTextColor(void)
+{
+	if (TIDThemeIsLightMode()) {
+		NSDictionary *preset = TIDThemePresetForIdentifier([TIDSettings shared].themeIdentifier);
+		return TIDThemeColor([preset[@"backgroundHue"] floatValue], 0.24f, 0.13f, 1.0f);
+	}
+	return [UIColor colorWithWhite:1.0f alpha:1.0f];
+}
+
+static void TIDThemeApplyInterfaceStyle(void)
+{
+	UIUserInterfaceStyle style = TIDThemeIsLightMode() ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
+	NSMutableSet<UIWindow *> *windows = [NSMutableSet set];
+	for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+		if ([scene isKindOfClass:[UIWindowScene class]]) {
+			for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+				[windows addObject:window];
+			}
+		}
+	}
+	for (UIWindow *window in [UIApplication sharedApplication].windows) {
+		[windows addObject:window];
+	}
+	for (UIWindow *window in windows) {
+		window.overrideUserInterfaceStyle = style;
+	}
+}
+
 static void TIDThemePostChange(void)
 {
+	TIDThemeApplyInterfaceStyle();
 	[[NSNotificationCenter defaultCenter] postNotificationName:TIDThemeDidChangeNotification object:nil];
 }
 
 @implementation TIDTheme
+
++ (TIDAppearanceMode)appearanceMode
+{
+	return [TIDSettings shared].appearanceMode;
+}
+
++ (void)setAppearanceMode:(TIDAppearanceMode)mode
+{
+	[TIDSettings shared].appearanceMode = mode;
+	TIDThemePostChange();
+}
+
++ (void)applyInterfaceStyle
+{
+	TIDThemeApplyInterfaceStyle();
+}
 
 + (NSArray<NSString *> *)presetIdentifiers
 {
@@ -108,6 +158,7 @@ static void TIDThemePostChange(void)
 	NSDictionary *preset = TIDThemePresets()[TIDThemeDefaultPresetIdentifier];
 	[TIDSettings shared].themeIdentifier = TIDThemeDefaultPresetIdentifier;
 	[TIDSettings shared].accentHue = [preset[@"hue"] floatValue];
+	[TIDSettings shared].appearanceMode = TIDAppearanceModeDark;
 	TIDThemePostChange();
 }
 
@@ -136,21 +187,23 @@ static void TIDThemePostChange(void)
 
 + (UIColor *)successColor
 {
+	if (TIDThemeIsLightMode()) return TIDThemeColor(0.36f, 0.90f, 0.52f, 1.0f);
 	return TIDThemeColor(0.36f, 0.80f, 0.92f, 1.0f);
 }
 
 + (UIColor *)failureColor
 {
+	if (TIDThemeIsLightMode()) return TIDThemeColor(0.01f, 0.88f, 0.56f, 1.0f);
 	return TIDThemeColor(0.01f, 0.86f, 0.96f, 1.0f);
 }
 
 + (UIColor *)backgroundColor
 {
 	NSDictionary *preset = TIDThemePresetForIdentifier([self currentPresetIdentifier]);
-	return TIDThemeColor([preset[@"backgroundHue"] floatValue],
-	                     [preset[@"backgroundSaturation"] floatValue],
-	                     0.055f,
-	                     1.0f);
+	CGFloat hue = [preset[@"backgroundHue"] floatValue];
+	CGFloat saturation = [preset[@"backgroundSaturation"] floatValue];
+	if (TIDThemeIsLightMode()) return TIDThemeColor(hue, saturation * 0.28f, 0.985f, 1.0f);
+	return TIDThemeColor(hue, saturation, 0.055f, 1.0f);
 }
 
 + (NSArray<UIColor *> *)backgroundGradientColors
@@ -158,6 +211,13 @@ static void TIDThemePostChange(void)
 	NSDictionary *preset = TIDThemePresetForIdentifier([self currentPresetIdentifier]);
 	CGFloat hue = [preset[@"backgroundHue"] floatValue];
 	CGFloat saturation = [preset[@"backgroundSaturation"] floatValue];
+	if (TIDThemeIsLightMode()) {
+		return @[
+			TIDThemeColor(hue, saturation * 0.24f, 0.995f, 1.0f),
+			TIDThemeColor(hue + 0.02f, saturation * 0.30f, 0.955f, 1.0f),
+			TIDThemeColor(hue - 0.02f, saturation * 0.22f, 0.980f, 1.0f)
+		];
+	}
 	return @[
 		TIDThemeColor(hue, saturation, 0.055f, 1.0f),
 		TIDThemeColor(hue + 0.02f, saturation * 0.92f, 0.095f, 1.0f),
@@ -168,41 +228,62 @@ static void TIDThemePostChange(void)
 + (NSArray<UIColor *> *)ambientGlowColors
 {
 	UIColor *accent = [self accentColor];
+	CGFloat first = TIDThemeIsLightMode() ? 0.12f : 0.20f;
+	CGFloat second = TIDThemeIsLightMode() ? 0.045f : 0.07f;
 	return @[
-		[accent colorWithAlphaComponent:0.20f],
-		[accent colorWithAlphaComponent:0.07f],
+		[accent colorWithAlphaComponent:first],
+		[accent colorWithAlphaComponent:second],
 		[accent colorWithAlphaComponent:0.0f]
 	];
 }
 
 + (UIColor *)cardColor
 {
+	if (TIDThemeIsLightMode()) return [UIColor colorWithWhite:1.0f alpha:0.82f];
 	return [UIColor colorWithWhite:1.0f alpha:0.055f];
 }
 
 + (UIColor *)cardBorderColor
 {
-	return [[self accentColor] colorWithAlphaComponent:0.20f];
+	return [[self accentColor] colorWithAlphaComponent:TIDThemeIsLightMode() ? 0.28f : 0.20f];
 }
 
 + (UIColor *)pillColor
 {
+	if (TIDThemeIsLightMode()) return [UIColor colorWithWhite:0.0f alpha:0.045f];
 	return [UIColor colorWithWhite:1.0f alpha:0.075f];
 }
 
 + (UIColor *)textColor
 {
-	return [UIColor colorWithWhite:1.0f alpha:1.0f];
+	return TIDThemeBaseTextColor();
 }
 
 + (UIColor *)secondaryTextColor
 {
-	return [UIColor colorWithWhite:1.0f alpha:0.58f];
+	UIColor *base = TIDThemeBaseTextColor();
+	return [base colorWithAlphaComponent:TIDThemeIsLightMode() ? 0.68f : 0.58f];
 }
 
 + (UIColor *)mutedTextColor
 {
-	return [UIColor colorWithWhite:1.0f alpha:0.38f];
+	UIColor *base = TIDThemeBaseTextColor();
+	return [base colorWithAlphaComponent:TIDThemeIsLightMode() ? 0.50f : 0.38f];
+}
+
++ (UIColor *)cardShadowColor
+{
+	return [UIColor blackColor];
+}
+
++ (CGFloat)cardShadowOpacity
+{
+	return TIDThemeIsLightMode() ? 0.12f : 0.28f;
+}
+
++ (CGFloat)glowShadowOpacity
+{
+	return TIDThemeIsLightMode() ? 0.12f : 0.26f;
 }
 
 + (NSArray<UIColor *> *)installGradientColors
@@ -210,6 +291,12 @@ static void TIDThemePostChange(void)
 	CGFloat hue = [self accentHue];
 	NSDictionary *preset = TIDThemePresetForIdentifier([self currentPresetIdentifier]);
 	CGFloat saturation = [preset[@"saturation"] floatValue];
+	if (TIDThemeIsLightMode()) {
+		return @[
+			TIDThemeColor(hue - 0.01f, saturation * 0.90f, 0.62f, 1.0f),
+			TIDThemeColor(hue + 0.03f, saturation, 0.80f, 1.0f)
+		];
+	}
 	return @[
 		TIDThemeColor(hue - 0.01f, saturation * 0.82f, 0.70f, 1.0f),
 		TIDThemeColor(hue + 0.03f, saturation, 0.98f, 1.0f)
@@ -218,9 +305,10 @@ static void TIDThemePostChange(void)
 
 + (NSArray<UIColor *> *)installShineColors
 {
+	CGFloat alpha = TIDThemeIsLightMode() ? 0.24f : 0.18f;
 	return @[
 		[UIColor colorWithWhite:1.0f alpha:0.0f],
-		[UIColor colorWithWhite:1.0f alpha:0.18f],
+		[UIColor colorWithWhite:1.0f alpha:alpha],
 		[UIColor colorWithWhite:1.0f alpha:0.0f]
 	];
 }
