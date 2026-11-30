@@ -5,8 +5,8 @@ TrollInstaller for **iOS 17.0-17.3.1**. TrollStore installer for iOS 17. A Windo
 Русский: **TrollInstaller для iOS 17.0-17.3.1**, установщик TrollStore для iOS 17, пересборка под Windows через TheosWin.
 
 Repository: https://github.com/kerneldescr1ptor/TrollInstallerDark  
-Current release v1.4.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.4.0  
-Previous release v1.3.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.3.0
+Current release v1.5.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.5.0  
+Previous release v1.4.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.4.0
 
 This folder is the Objective-C/UIKit rebuild of TrollInstallerDark using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit Swift imports on Windows. The supported range is iOS 17.0 through 17.3.1 only; older iOS versions are intentionally not supported by this port.
 
@@ -71,18 +71,18 @@ Tips.app/Tips.original -> original Tips executable
 
 `CFBundleDisplayName` is set to `TrollStore Helper`.
 
-## Privilege escalation (SAFE-PE-v10)
+## Privilege escalation (SAFE-PE-v11)
 
 Lara's `sbx_elevate()` is broken upstream and can panic on iOS 17. It is replaced by a deterministic Dopamine-derived path in `Sources/PEBypass.m`:
 
 - No `sbx_ucredbyproc()`, no SMR guessing, no proc-list walk, no launchd fallback. Only `ds_get_our_proc()` is trusted, with a pid cross-check.
 - Strict iOS 17 offsets are required before any read/write: `proc_ro=0x18`, `pid=0x60`, `flag=0x454`, `ucred=0x20`, `label=0x78`.
 - PAC detection masks CPU_SUBTYPE capability bits, as Dopamine does, so XPACI is not skipped on arm64e.
-- The ucred patch uses four windows: `+0x00`, `+0x20`, `+0x40` and `+0x50..0x6f`. The last window deliberately avoids the MAC label at `+0x78`; in v1.3.0 the `+0x60` window rewrote that pointer and could hang right after `ucred-block3-ok`.
+- The ucred patch uses three in-object windows: `+0x18..0x37`, `+0x38..0x57` and `+0x58..0x77`. The first `0x18` bytes (`cr_lock`, `ucred_rw`, `cr_ref`) are never written, and the last window stops before the MAC label at `+0x78`. A window starting at `+0x00` rewrote those SMR/refcount fields with stale values and left `getuid()` at 501.
 - Privileges are verified in userland with `getuid()/getgid()` plus a filesystem probe. Per-field kernel readback no longer aborts, because iOS 17 ucred is SMR/refcount-managed and a readback can be stale (the reported `ucred+0x18 readback 0x1f15` case). An early `getuid()` check after the first window now aborts if the uid write did not take effect.
 - One MAC sandbox label write: `label+0x10 = -1`.
 - Skipped: `proc_ro.csflags`/platformization, P_SUGID/proc flags, `sbx_escape()` chain patching and launchd ucred theft.
-- Stages `writing-ucred-block1` through `writing-ucred-block4` pinpoint the exact write window.
+- Stages `writing-ucred-block1` through `writing-ucred-block3` pinpoint the exact write window.
 
 After the bypass succeeds, TrollStore installation runs immediately in the same install flow.
 
@@ -133,12 +133,13 @@ The interface supports **English** and **Russian**. The choice is persisted in `
 
 - EN technical report: `docs/GITHUB_POST.md`
 - RU technical report: `docs/GITHUB_POST_RU.md`
+- v1.5.0 release notes (EN + RU): `docs/RELEASE_v1.5.0.md`
 - v1.4.0 release notes (EN + RU): `docs/RELEASE_v1.4.0.md`
 - v1.3.0 release notes (EN + RU): `docs/RELEASE_v1.3.0.md`
 - v1.2.0 release notes: `docs/RELEASE_v1.2.0.md`
 
-Verified IPA SHA-256 for v1.4.0:
+Verified IPA SHA-256 for v1.5.0:
 
 ```text
-CF50044D99977F068A4EAA0C9B4A11F41E141B0656A2DDA82A090CC20C4E2F3B
+1509ED0018102C0317CB5C07AC052E00B7671B2FACF22F1F8BA27426AE5B61D6
 ```

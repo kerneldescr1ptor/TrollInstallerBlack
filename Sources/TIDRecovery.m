@@ -3,7 +3,7 @@
 #import "TIDLanguage.h"
 #include "Lara/darksword.h"
 
-static NSString *const kTIDRecoveryBuild = @"SAFE-PE-v10";
+static NSString *const kTIDRecoveryBuild = @"SAFE-PE-v11";
 
 // One of these is always shown in the post-reboot banner. If a record is
 // missing, corrupt or from another build, we show "unknown-stage" instead of
@@ -32,8 +32,6 @@ static NSArray<NSString *> *TIDKnownStages(void)
 			@"writing-ucred-block2",
 			@"ucred-block2-ok",
 			@"writing-ucred-block3",
-			@"ucred-block3-ok",
-			@"writing-ucred-block4",
 			@"pe-ucred-root-ok",
 			@"writing-label-sandbox",
 			@"pe-label-cleared",
@@ -216,8 +214,6 @@ static NSArray<NSString *> *TIDKnownStages(void)
 	    [stage isEqualToString:@"writing-ucred-block2"] ||
 	    [stage isEqualToString:@"ucred-block2-ok"] ||
 	    [stage isEqualToString:@"writing-ucred-block3"] ||
-	    [stage isEqualToString:@"ucred-block3-ok"] ||
-	    [stage isEqualToString:@"writing-ucred-block4"] ||
 	    [stage isEqualToString:@"pe-ucred-root-ok"] ||
 	    [stage isEqualToString:@"writing-label-sandbox"] ||
 	    [stage isEqualToString:@"pe-label-cleared"] ||
