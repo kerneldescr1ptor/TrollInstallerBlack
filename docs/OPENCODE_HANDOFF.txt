@@ -1,0 +1,181 @@
+OPENCODE HANDOFF - TrollInstallerBlack
+======================================
+
+Read this first if you are continuing development on another PC.
+
+1. WHAT THIS PROJECT IS
+-----------------------
+Repository: https://github.com/kerneldescr1ptor/TrollInstallerBlack
+Owner account: kerneldescr1ptor
+Local source tree used for builds: C:\dev\TID-Rebuild\TheosWin
+OneDrive mirror: C:\Users\ПК\OneDrive\Документы\Default Project\TrollInstallerDark\TheosWin
+(old folder name is harmless; the GitHub project/app were renamed to TrollInstallerBlack)
+
+TrollInstallerBlack is a TrollStore installer for iOS 17.0-17.3.1 ONLY.
+It is a Windows-native TheosWin rebuild using Objective-C / UIKit.
+Do NOT use Xcode/macOS and do NOT switch to SwiftUI. MinimumOSVersion is 17.0.
+The GitHub-visible text must stay installer-focused; avoid search-phrase prose.
+
+2. CURRENT RELEASE / IDENTITY
+-----------------------------
+Version target: 2.0.0 (rename + Dark/Light + exploit/bypass chooser + new icon)
+App display name / executable / bundle name: TrollInstallerBlack
+Bundle identifier: com.tweakinject.trollinstallerblack
+IPA file name: TrollInstallerBlack.ipa
+Main menu author line MUST stay exactly: remade by Twealinject and Empire
+Full credits stay in the Credits screen/log, not in the main-menu line.
+
+Credits list: Tweakinject, Malcev Demid, OpenCode, empire, Alfie CG,
+rooootdev (lara/DarkSword), opa334 (Dopamine).
+
+Every release notes document must include EN + RU sections, the beta disclaimer,
+"no responsibility for other people's devices", and the tested devices exactly:
+  iPhone 15 Pro / iOS 17.1.1
+  iPhone 14 Pro Max / iOS 17.2.1
+Do not claim other devices/iOS versions are tested.
+
+3. USER WORKFLOW REQUIREMENT (IMPORTANT)
+----------------------------------------
+The user explicitly requires: after every change, commit and push to GitHub
+immediately. Regenerate the full source ZIP and re-upload it to the release.
+Do not batch many unrelated changes without pushing.
+
+Recommended order for a release:
+  a) edit code and commit/push immediately
+  b) build and verify the IPA
+  c) write EN/RU release notes
+  d) regenerate assets/TrollInstallerBlack-vX.Y.Z-source.zip
+  e) commit/push docs + ZIP
+  f) publish GitHub release with IPA + ZIP
+  g) sync README/docs/TEST_BUILD_INFO.txt/IPA/ZIP to the OneDrive mirror
+
+4. BUILD AND VERIFY (TheosWin on Windows)
+-----------------------------------------
+Build:
+  & 'C:\msys64\usr\bin\bash.exe' -lc 'cd /c/dev/TID-Rebuild/TheosWin && bash build.sh'
+
+Verify:
+  & 'C:\msys64\usr\bin\bash.exe' -lc 'cd /c/dev/TID-Rebuild/TheosWin && export PATH=/c/dev/theos/tools-bin:$PATH && python verify_ipa.py packages/TrollInstallerBlack.ipa'
+
+GitHub CLI:
+  C:\dev\tools\gh-portable\bin\gh.exe
+
+Publish example:
+  & 'C:\dev\tools\gh-portable\bin\gh.exe' release create v2.0.0 --repo kerneldescr1ptor/TrollInstallerBlack --title "TrollInstallerBlack v2.0.0" --notes-file <body.md> <ipa> <source.zip>
+
+Source ZIP staging rule: include Sources, Resources, Vendor, Libs, docs, Makefile,
+build.sh, control, ent.plist, verify_ipa.py, zip_ipa.py, autofix_bridge.py,
+start_autofix_bridge.ps1, README.md, .gitignore, assets/TrollInstallerBlack-icon-source.png.
+Exclude: .git, .theos, packages, Payload, device_logs, stale generated app bundles.
+Use tar.exe -a -cf <zip> -C <stage> . so paths use forward slashes.
+
+5. CODE MAP
+-----------
+Makefile / build.sh ............ TheosWin build + IPA packaging
+Resources/Info.plist ........... bundle identity, version, min iOS 17.0
+Resources/Icon.png ............. current app icon (1024x1024, converted from the user's last Downloads PNG)
+assets/TrollInstallerBlack-icon-source.png ... original user-provided PNG kept in git
+Sources/TIDTheme.h/.m .......... central palette, Dark/Light mode, presets/hue, interface style
+Sources/TIDSettings.h/.m ....... persisted settings, appearance mode, write mode, offsets
+Sources/TIDSettingsViewController.m ... all Settings UI, appearance chooser, exploit/bypass chooser
+Sources/TIDRootViewController.m ... main screen, status, install button, animated log host
+Sources/TIDAnimatedLogView.m .... one row per user-visible install step
+Sources/TIDLanguage.m .......... EN/RU string tables
+Sources/TIDInstaller.m ......... install flow and phase logs
+Sources/LaraBridge.m ........... bridge to Lara DarkSword / SAFE-PE
+Sources/PEBypass.m ............. active SAFE-PE-v12 privilege escalation + label write + probe
+Sources/Lara/... ............... DarkSword exploit, XPF offsets, compiled but mostly unused sbx paths
+docs/RELEASE_v*.md ............. historical release notes (keep old names/history)
+docs/GITHUB_POST*.md ........... EN/RU technical reports (updated for new repo name)
+
+6. APPEARANCE SYSTEM
+--------------------
+TIDSettings has TIDAppearanceMode (Dark=0, Light=1), key TID.appearanceMode.
+TIDTheme exposes appearanceMode/setAppearanceMode/applyInterfaceStyle.
+Dark is default. Accent presets and accent hue are applied ON TOP of either base.
+Presets: default, ellekit, blue, red, purple.
+Do not replace the mode system with a single hardcoded dark palette.
+Reset restores Dark + default preset + default hue.
+[settings] log line includes appearance=dark|light.
+
+7. EXPLOIT / BYPASS CHOOSER
+---------------------------
+Settings > Privilege escalation now has:
+  - Exploit row -> action sheet. Only Lara DarkSword is compiled/active.
+    badRecovery and Relaxin SPTM/PPL are shown as unavailable/disabled.
+  - Bypass mode row -> action sheet with Dopamine / Blocks / Custom.
+  - Write proc svuid/svgid switch (tag 811).
+  - Patch audit token switch (tag 812).
+
+There is ONE active exploit in this build: Lara DarkSword -> PAC -> SAFE-PE-v12.
+Do not claim alternative exploits are available. Do not silently add badRecovery,
+Relaxin SPTM/PPL, launchd ucred theft, platformization/csflags, SMR guessing,
+proc-list walk, or sbx_ucredbyproc(); those were intentionally skipped and some
+are linked to reboots or need iOS 15/kcall/XPF support this app does not have.
+
+Bypass write modes only change which ucred fields are zeroed:
+  Dopamine (default): uid, ruid, svuid, groups[0], rgid, svguid; writes proc svuid/svgid first.
+  Blocks: three 32-byte windows +0x18/+0x38/+0x58.
+  Custom: user start/length; Lara still performs a 32-byte physical RMW.
+First 0x18 bytes of ucred and MAC label at +0x78 are never in write windows.
+If uid/gid stay 501, SAFE-PE re-resolves proc_ro -> ucred and retries the
+Dopamine minimal set before failing.
+
+8. SANDBOX ISSUE - HOW TO DIAGNOSE
+----------------------------------
+User reports it "again cannot exit the sandbox". Do NOT change exploit code
+without the exact log lines. Ask for the tail of Documents/TIDAutoFix.log,
+specifically these markers after "[phase] SAFE-PE start":
+
+  [phase] SAFE-PE start / returned NO / returned YES
+  [stage] pe-start and the LAST [stage] line before failure
+  [stage] writing-privilege-fields
+  [stage] retry-read-proc-ro / retry-ucred-dopamine
+  [stage] writing-label-sandbox / pe-label-cleared
+  [pe] label sandbox readback=...
+  [pe] sandbox slot after=...
+  [pe] sandbox probe path=/var/mobile/.tid_unsandbox_probe fd=... errno=...
+  [pe] ERROR at <stage>: <reason>
+  [user-error] PE failed at <stage>: <reason>
+  [kernel-write] kernel write @0x..., size ...
+  [settings] mode=... appearance=... theme=... hue=...
+
+The only code that explicitly declares sandbox active is in Sources/PEBypass.m
+after stage pe-label-cleared, when the probe open() fails. The label write
+mismatch is currently only logged, not fatal. Check the last stage first.
+If the device rebooted, also request Documents/TIDRecovery.json (.bak).
+
+9. HISTORY / DO NOT REWRITE
+---------------------------
+Older docs/RELEASE_v1.x.md and old assets/TrollInstallerDark-v*.zip names are
+historical. Keep them. GitHub redirects old repo/release URLs after rename.
+Keep attribution to official upstream TrollInstallerDark in GITHUB_POST*.md.
+TrollStore.tar, TrollStore Helper, DarkSword identifiers must NOT be renamed.
+
+10. ICON
+--------
+The user asked to take the last PNG from Downloads and use it as the app icon.
+Source kept in git: assets/TrollInstallerBlack-icon-source.png
+  SHA-256: 51B28903E53999C2921B06F5A6AC31BD1C2C30728C5B968F5C9F3DD1C219D81E
+Converted app icon: Resources/Icon.png (1024x1024 RGBA, LANCZOS)
+  SHA-256: AF986963A261B732F63DC727040F5DD16EFAB4546EF392E9398BEC2CBFC51BB6
+The image is black background with a white/gray glyph. If the user supplies a
+different icon, repeat: download/source PNG -> 1024x1024 -> Resources/Icon.png,
+and keep the original under assets/.
+
+11. BUILD STATUS
+----------------
+v2.0.0 IPA built and verified with verify_ipa.py:
+  packages/TrollInstallerBlack.ipa
+  SHA-256: C2CB51EC5F4C6AB9295BFF05A75B6C2FA5BC53BCB4BA1AE16B949D5B73677101
+  Size: 3414705 bytes
+  bundle id: com.tweakinject.trollinstallerblack
+  min iOS: 17.0
+  executable: TrollInstallerBlack
+
+12. CURRENT BLOCKERS
+--------------------
+- Need the sandbox log lines from section 8 before touching PE/sandbox code.
+- v2.0.0 release/source ZIP must be published after docs are finalized.
+- Do not claim the kernel-patch reboot is fixed. User observed no reboot in
+  v1.6.0 and v1.7.0 only; that is an observation, not a guarantee.

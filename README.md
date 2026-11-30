@@ -142,6 +142,10 @@ The interface supports **English** and **Russian**. The choice is persisted in `
 
 - EN technical report: `docs/GITHUB_POST.md`
 - RU technical report: `docs/GITHUB_POST_RU.md`
+- OpenCode handoff for another PC: `docs/OPENCODE_HANDOFF.txt`
+- v2.0.0 release notes (EN + RU): `docs/RELEASE_v2.0.0.md`
+- v2.0.0 source archive (all TheosWin sources): `assets/TrollInstallerBlack-v2.0.0-source.zip`
+- Supplied icon source kept in git: `assets/TrollInstallerBlack-icon-source.png`
 - v1.9.0 release notes (EN + RU): `docs/RELEASE_v1.9.0.md`
 - v1.9.0 source archive (all TheosWin sources): `assets/TrollInstallerDark-v1.9.0-source.zip`
 - v1.8.0 release notes (EN + RU): `docs/RELEASE_v1.8.0.md`
@@ -153,10 +157,10 @@ The interface supports **English** and **Russian**. The choice is persisted in `
 - v1.3.0 release notes (EN + RU): `docs/RELEASE_v1.3.0.md`
 - v1.2.0 release notes: `docs/RELEASE_v1.2.0.md`
 
-Verified IPA SHA-256 for v1.9.0:
+Verified IPA SHA-256 for v2.0.0:
 
 ```text
-2D7F7275195FB12687C6A493FFE2B16C6371E888E32E8FB599AD1D0A49403B41
+C2CB51EC5F4C6AB9295BFF05A75B6C2FA5BC53BCB4BA1AE16B949D5B73677101
 ```
 
 Verified source ZIP SHA-256 for v1.8.0:
