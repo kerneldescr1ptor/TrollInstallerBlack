@@ -5,8 +5,8 @@ TrollInstaller for **iOS 17.0-17.3.1**. TrollStore installer for iOS 17. A Windo
 Русский: **TrollInstaller для iOS 17.0-17.3.1**, установщик TrollStore для iOS 17, пересборка под Windows через TheosWin.
 
 Repository: https://github.com/kerneldescr1ptor/TrollInstallerDark  
-Current release v1.5.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.5.0  
-Previous release v1.4.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.4.0
+Current release v1.6.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.6.0  
+Previous release v1.5.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.5.0
 
 This folder is the Objective-C/UIKit rebuild of TrollInstallerDark using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit Swift imports on Windows. The supported range is iOS 17.0 through 17.3.1 only; older iOS versions are intentionally not supported by this port.
 
@@ -105,6 +105,10 @@ python C:\dev\TID-Rebuild\TheosWin\autofix_bridge.py
 
 Received logs are stored in `device_logs\`. Use `?dryrun=1` on the POST to save a log without triggering an autofix prompt.
 
+## Interface and animated log
+
+The main screen uses a gradient background with rounded cards, a status pill and a two-button footer. The plain progress text view was replaced by `TIDAnimatedLogView`: one row per user-visible step, a spinner during the step, a checkmark or error icon when it finishes, fade/slide spring animation, light haptics and automatic scrolling. Only the last 8 rows stay on screen; the full technical log remains in Diagnostics and `Documents/TIDAutoFix.log`. The log presentation is inspired by Dopamine.
+
 ## Credits text
 
 The UI and install log contain:
@@ -133,13 +137,14 @@ The interface supports **English** and **Russian**. The choice is persisted in `
 
 - EN technical report: `docs/GITHUB_POST.md`
 - RU technical report: `docs/GITHUB_POST_RU.md`
+- v1.6.0 release notes (EN + RU): `docs/RELEASE_v1.6.0.md`
 - v1.5.0 release notes (EN + RU): `docs/RELEASE_v1.5.0.md`
 - v1.4.0 release notes (EN + RU): `docs/RELEASE_v1.4.0.md`
 - v1.3.0 release notes (EN + RU): `docs/RELEASE_v1.3.0.md`
 - v1.2.0 release notes: `docs/RELEASE_v1.2.0.md`
 
-Verified IPA SHA-256 for v1.5.0:
+Verified IPA SHA-256 for v1.6.0:
 
 ```text
-1509ED0018102C0317CB5C07AC052E00B7671B2FACF22F1F8BA27426AE5B61D6
+F1331A75000C54C56D139FF480820A64818E54801C354DEE55663B55080C69C1
 ```

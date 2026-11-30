@@ -4,8 +4,31 @@
 #import "TIDLogger.h"
 #import "TIDRecovery.h"
 #import "TIDLanguage.h"
+#import "TIDAnimatedLogView.h"
+#import <QuartzCore/QuartzCore.h>
 
-@interface TIDRootViewController () <UITextViewDelegate>
+static UIColor *TIDAccentColor(void)
+{
+	return [UIColor colorWithRed:0.31 green:0.78 blue:0.97 alpha:1.0];
+}
+
+static UIColor *TIDSuccessColor(void)
+{
+	return [UIColor colorWithRed:0.31 green:0.88 blue:0.60 alpha:1.0];
+}
+
+static UIColor *TIDFailureColor(void)
+{
+	return [UIColor colorWithRed:1.0 green:0.42 blue:0.45 alpha:1.0];
+}
+
+@interface TIDRootViewController ()
+@property (nonatomic, strong) CAGradientLayer *backgroundGradient;
+@property (nonatomic, strong) CAGradientLayer *installGradient;
+@property (nonatomic, strong) UIView *heroCard;
+@property (nonatomic, strong) UIView *statusPill;
+@property (nonatomic, strong) UIView *statusDot;
+@property (nonatomic, strong) UILabel *statusLabel;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UILabel *subtitleLabel;
 @property (nonatomic, strong) UILabel *remadeByLabel;
@@ -15,7 +38,11 @@
 @property (nonatomic, strong) UIButton *creditsButton;
 @property (nonatomic, strong) UIButton *diagnosticsButton;
 @property (nonatomic, strong) UIButton *languageButton;
-@property (nonatomic, strong) UITextView *logView;
+@property (nonatomic, strong) UIStackView *footerStack;
+@property (nonatomic, strong) UIView *logCard;
+@property (nonatomic, strong) UILabel *logTitleLabel;
+@property (nonatomic, strong) UILabel *logHintLabel;
+@property (nonatomic, strong) TIDAnimatedLogView *logView;
 @property (nonatomic, strong) UILabel *recoveryBanner;
 @property (nonatomic, strong) NSLayoutConstraint *recoveryBannerHeight;
 @property (nonatomic, strong) TIDDevice *device;
@@ -30,31 +57,98 @@
 - (void)viewDidLoad
 {
 	[super viewDidLoad];
-	self.view.backgroundColor = [UIColor colorWithRed:0x12/255.0 green:0x12/255.0 blue:0x12/255.0 alpha:1.0];
+
+	self.view.backgroundColor = [UIColor colorWithRed:0.04 green:0.05 blue:0.08 alpha:1.0];
+	self.backgroundGradient = [CAGradientLayer layer];
+	self.backgroundGradient.frame = self.view.bounds;
+	self.backgroundGradient.colors = @[
+		(id)[UIColor colorWithRed:0.06 green:0.07 blue:0.12 alpha:1.0].CGColor,
+		(id)[UIColor colorWithRed:0.09 green:0.10 blue:0.16 alpha:1.0].CGColor,
+		(id)[UIColor colorWithRed:0.04 green:0.05 blue:0.09 alpha:1.0].CGColor
+	];
+	self.backgroundGradient.locations = @[@0.0, @0.55, @1.0];
+	self.backgroundGradient.startPoint = CGPointMake(0.0, 0.0);
+	self.backgroundGradient.endPoint = CGPointMake(1.0, 1.0);
+	[self.view.layer insertSublayer:self.backgroundGradient atIndex:0];
+
 	self.device = [TIDDevice currentDevice];
-
-	self.titleLabel = [self labelWithText:TIDLocalized(@"title") size:30 bold:YES];
-	self.subtitleLabel = [self labelWithText:TIDLocalized(@"subtitle") size:16 bold:NO];
-	self.remadeByLabel = [self labelWithText:TIDLocalized(@"remadeBy") size:12 bold:NO];
-	self.versionLabel = [self labelWithText:TIDLocalized(@"supported") size:14 bold:NO];
-	self.darkSwordLabel = [self labelWithText:TIDLocalized(@"darkSword") size:12 bold:NO];
-
-	self.languageButton = [UIButton buttonWithType:UIButtonTypeSystem];
-	self.languageButton.translatesAutoresizingMaskIntoConstraints = NO;
-	[self.languageButton setTitle:TIDLocalized(@"languageButton") forState:UIControlStateNormal];
-	[self.languageButton.titleLabel setFont:[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold]];
-	[self.languageButton addTarget:self action:@selector(languageTapped) forControlEvents:UIControlEventTouchUpInside];
 
 	// Shown after a reboot: the last persisted stage and the recorded error.
 	self.lastAttempt = [[TIDRecovery shared] unfinishedAttempt];
+
+	self.heroCard = [[UIView alloc] init];
+	self.heroCard.translatesAutoresizingMaskIntoConstraints = NO;
+	self.heroCard.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
+	self.heroCard.layer.cornerRadius = 22;
+	self.heroCard.layer.borderWidth = 1;
+	self.heroCard.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.10].CGColor;
+	self.heroCard.layer.masksToBounds = YES;
+	[self.view addSubview:self.heroCard];
+
+	self.statusPill = [[UIView alloc] init];
+	self.statusPill.translatesAutoresizingMaskIntoConstraints = NO;
+	self.statusPill.layer.cornerRadius = 13;
+	self.statusPill.layer.borderWidth = 1;
+	[self.heroCard addSubview:self.statusPill];
+
+	self.statusDot = [[UIView alloc] init];
+	self.statusDot.translatesAutoresizingMaskIntoConstraints = NO;
+	self.statusDot.layer.cornerRadius = 4;
+	[self.statusPill addSubview:self.statusDot];
+
+	self.statusLabel = [[UILabel alloc] init];
+	self.statusLabel.translatesAutoresizingMaskIntoConstraints = NO;
+	self.statusLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+	self.statusLabel.textColor = [UIColor whiteColor];
+	[self.statusPill addSubview:self.statusLabel];
+
+	self.languageButton = [self pillButtonWithTitle:TIDLocalized(@"languageButton") fontSize:12];
+	[self.languageButton addTarget:self action:@selector(languageTapped) forControlEvents:UIControlEventTouchUpInside];
+
+	UIStackView *topRow = [[UIStackView alloc] initWithArrangedSubviews:@[self.statusPill, self.languageButton]];
+	topRow.translatesAutoresizingMaskIntoConstraints = NO;
+	topRow.axis = UILayoutConstraintAxisHorizontal;
+	topRow.alignment = UIStackViewAlignmentCenter;
+	topRow.distribution = UIStackViewDistributionEqualSpacing;
+	topRow.spacing = 8;
+	[self.heroCard addSubview:topRow];
+
+	self.titleLabel = [self labelWithText:TIDLocalized(@"title") size:28 bold:YES];
+	self.subtitleLabel = [self labelWithText:TIDLocalized(@"subtitle") size:14 bold:NO];
+	self.remadeByLabel = [self labelWithText:TIDLocalized(@"remadeBy") size:11 bold:NO];
+	self.versionLabel = [self labelWithText:TIDLocalized(@"supported") size:12 bold:NO];
+	self.darkSwordLabel = [self labelWithText:TIDLocalized(@"darkSword") size:11 bold:NO];
+	self.remadeByLabel.textColor = [TIDAccentColor() colorWithAlphaComponent:0.85];
+
+	UIStackView *headline = [[UIStackView alloc] initWithArrangedSubviews:@[
+		self.titleLabel, self.subtitleLabel, self.remadeByLabel
+	]];
+	headline.translatesAutoresizingMaskIntoConstraints = NO;
+	headline.axis = UILayoutConstraintAxisVertical;
+	headline.alignment = UIStackViewAlignmentCenter;
+	headline.spacing = 5;
+	[self.heroCard addSubview:headline];
+
+	UIStackView *meta = [[UIStackView alloc] initWithArrangedSubviews:@[
+		self.versionLabel, self.darkSwordLabel
+	]];
+	meta.translatesAutoresizingMaskIntoConstraints = NO;
+	meta.axis = UILayoutConstraintAxisVertical;
+	meta.alignment = UIStackViewAlignmentCenter;
+	meta.spacing = 2;
+	[self.heroCard addSubview:meta];
+
 	self.recoveryBanner = [[UILabel alloc] init];
 	self.recoveryBanner.translatesAutoresizingMaskIntoConstraints = NO;
-	self.recoveryBanner.numberOfLines = 0;
-	self.recoveryBanner.font = [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+	self.recoveryBanner.numberOfLines = 4;
+	self.recoveryBanner.font = [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];
 	self.recoveryBanner.textColor = [UIColor whiteColor];
-	self.recoveryBanner.backgroundColor = [UIColor colorWithRed:0.55 green:0.10 blue:0.10 alpha:0.92];
-	self.recoveryBanner.layer.cornerRadius = 8;
-	self.recoveryBanner.clipsToBounds = YES;
+	self.recoveryBanner.textAlignment = NSTextAlignmentCenter;
+	self.recoveryBanner.backgroundColor = [UIColor colorWithRed:0.48 green:0.10 blue:0.13 alpha:0.92];
+	self.recoveryBanner.layer.cornerRadius = 12;
+	self.recoveryBanner.layer.borderWidth = 1;
+	self.recoveryBanner.layer.borderColor = [TIDFailureColor() colorWithAlphaComponent:0.55].CGColor;
+	self.recoveryBanner.layer.masksToBounds = YES;
 	self.recoveryBanner.userInteractionEnabled = YES;
 	UITapGestureRecognizer *dismissTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(dismissRecoveryBanner)];
 	[self.recoveryBanner addGestureRecognizer:dismissTap];
@@ -71,78 +165,149 @@
 	}
 	[self.view addSubview:self.recoveryBanner];
 
-	UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[
-		self.titleLabel, self.subtitleLabel, self.remadeByLabel,
-		self.versionLabel, self.darkSwordLabel, self.languageButton
-	]];
-	header.axis = UILayoutConstraintAxisVertical;
-	header.spacing = 4;
-	header.alignment = UIStackViewAlignmentCenter;
-	header.translatesAutoresizingMaskIntoConstraints = NO;
-	[self.view addSubview:header];
+	self.logCard = [[UIView alloc] init];
+	self.logCard.translatesAutoresizingMaskIntoConstraints = NO;
+	self.logCard.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.06];
+	self.logCard.layer.cornerRadius = 18;
+	self.logCard.layer.borderWidth = 1;
+	self.logCard.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.10].CGColor;
+	self.logCard.layer.masksToBounds = YES;
+	[self.view addSubview:self.logCard];
 
-	self.installButton = [UIButton buttonWithType:UIButtonTypeSystem];
+	self.logTitleLabel = [[UILabel alloc] init];
+	self.logTitleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+	self.logTitleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+	self.logTitleLabel.textColor = [UIColor whiteColor];
+
+	self.logHintLabel = [[UILabel alloc] init];
+	self.logHintLabel.translatesAutoresizingMaskIntoConstraints = NO;
+	self.logHintLabel.font = [UIFont systemFontOfSize:10 weight:UIFontWeightMedium];
+	self.logHintLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.38];
+	self.logHintLabel.textAlignment = NSTextAlignmentRight;
+
+	UIStackView *logHeader = [[UIStackView alloc] initWithArrangedSubviews:@[
+		self.logTitleLabel, self.logHintLabel
+	]];
+	logHeader.translatesAutoresizingMaskIntoConstraints = NO;
+	logHeader.axis = UILayoutConstraintAxisHorizontal;
+	logHeader.alignment = UIStackViewAlignmentCenter;
+	logHeader.distribution = UIStackViewDistributionEqualSpacing;
+	logHeader.spacing = 8;
+	[self.logCard addSubview:logHeader];
+
+	self.logView = [[TIDAnimatedLogView alloc] initWithFrame:CGRectZero];
+	self.logView.translatesAutoresizingMaskIntoConstraints = NO;
+	[self.logCard addSubview:self.logView];
+
+	self.installButton = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.installButton.translatesAutoresizingMaskIntoConstraints = NO;
-	[self.installButton.titleLabel setFont:[UIFont systemFontOfSize:20 weight:UIFontWeightSemibold]];
+	self.installButton.titleLabel.font = [UIFont systemFontOfSize:19 weight:UIFontWeightSemibold];
+	self.installButton.titleLabel.adjustsFontSizeToFitWidth = YES;
 	[self.installButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-	self.installButton.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.15];
-	self.installButton.layer.cornerRadius = 10;
+	self.installButton.layer.cornerRadius = 16;
+	self.installButton.layer.masksToBounds = YES;
+	self.installGradient = [CAGradientLayer layer];
+	self.installGradient.frame = self.installButton.bounds;
+	self.installGradient.cornerRadius = 16;
+	self.installGradient.colors = @[
+		(id)[UIColor colorWithRed:0.20 green:0.61 blue:0.88 alpha:1.0].CGColor,
+		(id)[UIColor colorWithRed:0.35 green:0.43 blue:0.92 alpha:1.0].CGColor
+	];
+	self.installGradient.startPoint = CGPointMake(0.0, 0.5);
+	self.installGradient.endPoint = CGPointMake(1.0, 0.5);
+	[self.installButton.layer insertSublayer:self.installGradient atIndex:0];
 	[self.installButton addTarget:self action:@selector(installTapped) forControlEvents:UIControlEventTouchUpInside];
-	self.installButton.enabled = self.device.isSupported;
 	[self.view addSubview:self.installButton];
 
-	self.logView = [[UITextView alloc] init];
-	self.logView.translatesAutoresizingMaskIntoConstraints = NO;
-	self.logView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.10];
-	self.logView.textColor = [UIColor whiteColor];
-	self.logView.font = [UIFont fontWithName:@"Menlo" size:11] ?: [UIFont systemFontOfSize:11];
-	self.logView.editable = NO;
-	self.logView.layer.cornerRadius = 10;
-	self.logView.text = [TIDLogger sharedLogger].userText;
-	[self.view addSubview:self.logView];
-
-	self.creditsButton = [UIButton buttonWithType:UIButtonTypeSystem];
-	self.creditsButton.translatesAutoresizingMaskIntoConstraints = NO;
-	[self.creditsButton setTitle:TIDLocalized(@"credits") forState:UIControlStateNormal];
+	self.creditsButton = [self pillButtonWithTitle:TIDLocalized(@"credits") fontSize:13];
 	[self.creditsButton addTarget:self action:@selector(showCredits) forControlEvents:UIControlEventTouchUpInside];
-	[self.view addSubview:self.creditsButton];
-
-	self.diagnosticsButton = [UIButton buttonWithType:UIButtonTypeSystem];
-	self.diagnosticsButton.translatesAutoresizingMaskIntoConstraints = NO;
-	[self.diagnosticsButton setTitle:TIDLocalized(@"diagnostics") forState:UIControlStateNormal];
+	self.diagnosticsButton = [self pillButtonWithTitle:TIDLocalized(@"diagnostics") fontSize:13];
 	[self.diagnosticsButton addTarget:self action:@selector(showDiagnostics) forControlEvents:UIControlEventTouchUpInside];
-	[self.view addSubview:self.diagnosticsButton];
+
+	self.footerStack = [[UIStackView alloc] initWithArrangedSubviews:@[
+		self.creditsButton, self.diagnosticsButton
+	]];
+	self.footerStack.translatesAutoresizingMaskIntoConstraints = NO;
+	self.footerStack.axis = UILayoutConstraintAxisHorizontal;
+	self.footerStack.alignment = UIStackViewAlignmentFill;
+	self.footerStack.distribution = UIStackViewDistributionFillEqually;
+	self.footerStack.spacing = 10;
+	[self.view addSubview:self.footerStack];
 
 	UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
-	self.recoveryBannerHeight = [self.recoveryBanner.heightAnchor constraintEqualToConstant:self.lastAttempt ? 170 : 0];
+	self.recoveryBannerHeight = [self.recoveryBanner.heightAnchor constraintEqualToConstant:self.lastAttempt ? 132 : 0];
 	[NSLayoutConstraint activateConstraints:@[
-		[header.topAnchor constraintEqualToAnchor:safe.topAnchor constant:24],
-		[header.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
-		[header.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
-		[self.recoveryBanner.topAnchor constraintEqualToAnchor:header.bottomAnchor constant:12],
+		[self.heroCard.topAnchor constraintEqualToAnchor:safe.topAnchor constant:16],
+		[self.heroCard.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
+		[self.heroCard.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
+
+		[topRow.topAnchor constraintEqualToAnchor:self.heroCard.topAnchor constant:12],
+		[topRow.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:14],
+		[topRow.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-14],
+		[self.statusPill.heightAnchor constraintEqualToConstant:26],
+		[self.statusDot.leadingAnchor constraintEqualToAnchor:self.statusPill.leadingAnchor constant:10],
+		[self.statusDot.centerYAnchor constraintEqualToAnchor:self.statusPill.centerYAnchor],
+		[self.statusDot.widthAnchor constraintEqualToConstant:8],
+		[self.statusDot.heightAnchor constraintEqualToConstant:8],
+		[self.statusLabel.leadingAnchor constraintEqualToAnchor:self.statusDot.trailingAnchor constant:6],
+		[self.statusLabel.trailingAnchor constraintEqualToAnchor:self.statusPill.trailingAnchor constant:10],
+		[self.statusLabel.centerYAnchor constraintEqualToAnchor:self.statusPill.centerYAnchor],
+
+		[headline.topAnchor constraintEqualToAnchor:topRow.bottomAnchor constant:10],
+		[headline.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:14],
+		[headline.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-14],
+		[meta.topAnchor constraintEqualToAnchor:headline.bottomAnchor constant:10],
+		[meta.leadingAnchor constraintEqualToAnchor:self.heroCard.leadingAnchor constant:14],
+		[meta.trailingAnchor constraintEqualToAnchor:self.heroCard.trailingAnchor constant:-14],
+		[meta.bottomAnchor constraintEqualToAnchor:self.heroCard.bottomAnchor constant:-12],
+
+		[self.recoveryBanner.topAnchor constraintEqualToAnchor:self.heroCard.bottomAnchor constant:10],
 		[self.recoveryBanner.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
 		[self.recoveryBanner.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
 		self.recoveryBannerHeight,
-		[self.logView.topAnchor constraintEqualToAnchor:self.recoveryBanner.bottomAnchor constant:12],
-		[self.logView.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
-		[self.logView.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
-		[self.logView.bottomAnchor constraintEqualToAnchor:self.installButton.topAnchor constant:-16],
+
+		[self.logCard.topAnchor constraintEqualToAnchor:self.recoveryBanner.bottomAnchor constant:10],
+		[self.logCard.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
+		[self.logCard.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
+		[self.logCard.bottomAnchor constraintEqualToAnchor:self.installButton.topAnchor constant:-12],
+
+		[logHeader.topAnchor constraintEqualToAnchor:self.logCard.topAnchor constant:12],
+		[logHeader.leadingAnchor constraintEqualToAnchor:self.logCard.leadingAnchor constant:14],
+		[logHeader.trailingAnchor constraintEqualToAnchor:self.logCard.trailingAnchor constant:-14],
+		[self.logView.topAnchor constraintEqualToAnchor:logHeader.bottomAnchor constant:8],
+		[self.logView.leadingAnchor constraintEqualToAnchor:self.logCard.leadingAnchor constant:2],
+		[self.logView.trailingAnchor constraintEqualToAnchor:self.logCard.trailingAnchor constant:-2],
+		[self.logView.bottomAnchor constraintEqualToAnchor:self.logCard.bottomAnchor constant:-8],
+
 		[self.installButton.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
 		[self.installButton.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
 		[self.installButton.heightAnchor constraintEqualToConstant:56],
-		[self.creditsButton.topAnchor constraintEqualToAnchor:self.installButton.bottomAnchor constant:8],
-		[self.creditsButton.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor],
-		[self.diagnosticsButton.topAnchor constraintEqualToAnchor:self.creditsButton.bottomAnchor constant:4],
-		[self.diagnosticsButton.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor],
-		[self.diagnosticsButton.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-8],
+
+		[self.footerStack.topAnchor constraintEqualToAnchor:self.installButton.bottomAnchor constant:10],
+		[self.footerStack.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
+		[self.footerStack.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
+		[self.footerStack.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-10],
+		[self.footerStack.heightAnchor constraintEqualToConstant:42]
 	]];
 
 	[self applyLocalization];
 
-	[[NSNotificationCenter defaultCenter] addObserver:self
-		selector:@selector(loggerDidUpdate)
-		name:@"TIDLoggerDidUpdateNotification"
-		object:nil];
+	NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+	[center addObserver:self
+		   selector:@selector(loggerDidAppendUserLine:)
+			   name:TIDLoggerDidAppendUserLineNotification
+			 object:nil];
+	[center addObserver:self
+		   selector:@selector(loggerDidClear)
+			   name:TIDLoggerDidClearNotification
+			 object:nil];
+}
+
+- (void)viewDidLayoutSubviews
+{
+	[super viewDidLayoutSubviews];
+	self.backgroundGradient.frame = self.view.bounds;
+	self.installGradient.frame = self.installButton.bounds;
 }
 
 - (UILabel *)labelWithText:(NSString *)text size:(CGFloat)size bold:(BOOL)bold
@@ -156,6 +321,20 @@
 	return label;
 }
 
+- (UIButton *)pillButtonWithTitle:(NSString *)title fontSize:(CGFloat)fontSize
+{
+	UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+	button.translatesAutoresizingMaskIntoConstraints = NO;
+	button.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
+	button.layer.cornerRadius = 11;
+	button.layer.borderWidth = 1;
+	button.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.10].CGColor;
+	button.titleLabel.font = [UIFont systemFontOfSize:fontSize weight:UIFontWeightSemibold];
+	[button setTitleColor:[UIColor colorWithWhite:0.90 alpha:1.0] forState:UIControlStateNormal];
+	[button setTitle:title forState:UIControlStateNormal];
+	return button;
+}
+
 - (void)applyLocalization
 {
 	self.titleLabel.text = TIDLocalized(@"title");
@@ -163,22 +342,55 @@
 	self.remadeByLabel.text = TIDLocalized(@"remadeBy");
 	self.versionLabel.text = TIDLocalized(@"supported");
 	self.darkSwordLabel.text = TIDLocalized(@"darkSword");
+	self.logTitleLabel.text = TIDLocalized(@"progressTitle");
+	self.logHintLabel.text = TIDLocalized(@"progressHint");
 	[self.languageButton setTitle:TIDLocalized(@"languageButton") forState:UIControlStateNormal];
 	[self.creditsButton setTitle:TIDLocalized(@"credits") forState:UIControlStateNormal];
 	[self.diagnosticsButton setTitle:TIDLocalized(@"diagnostics") forState:UIControlStateNormal];
 
+	NSString *installTitle = TIDLocalized(@"install");
 	if (self.installing) {
-		[self.installButton setTitle:TIDLocalized(@"installing") forState:UIControlStateNormal];
+		installTitle = TIDLocalized(@"installing");
 	} else if (self.installFinished) {
-		[self.installButton setTitle:self.installSucceeded ? TIDLocalized(@"installed") : TIDLocalized(@"tryAgain") forState:UIControlStateNormal];
-	} else {
-		[self.installButton setTitle:self.device.isSupported ? TIDLocalized(@"install") : TIDLocalized(@"unsupported") forState:UIControlStateNormal];
+		installTitle = self.installSucceeded ? TIDLocalized(@"installed") : TIDLocalized(@"tryAgain");
+	} else if (!self.device.isSupported) {
+		installTitle = TIDLocalized(@"unsupported");
 	}
+	[self.installButton setTitle:installTitle forState:UIControlStateNormal];
+	self.installButton.enabled = self.device.isSupported && !self.installing;
+	self.installButton.alpha = self.installing ? 0.75 : (self.device.isSupported ? 1.0 : 0.45);
 
 	if (self.lastAttempt) {
 		NSString *summary = [[TIDRecovery shared] summaryForAttempt:self.lastAttempt] ?: @"";
 		self.recoveryBanner.text = [NSString stringWithFormat:@"%@\n%@", summary, TIDLocalized(@"tapToHide")];
 	}
+
+	[self updateStatus];
+}
+
+- (void)updateStatus
+{
+	NSString *text = TIDLocalized(@"statusReady");
+	UIColor *color = [UIColor colorWithWhite:0.72 alpha:1.0];
+	if (self.installing) {
+		text = TIDLocalized(@"statusWorking");
+		color = TIDAccentColor();
+	} else if (self.installFinished) {
+		text = self.installSucceeded ? TIDLocalized(@"statusInstalled") : TIDLocalized(@"statusFailed");
+		color = self.installSucceeded ? TIDSuccessColor() : TIDFailureColor();
+	}
+	self.statusLabel.text = text;
+	self.statusDot.backgroundColor = color;
+	self.statusPill.backgroundColor = [color colorWithAlphaComponent:0.15];
+	self.statusPill.layer.borderColor = [color colorWithAlphaComponent:0.38].CGColor;
+}
+
+- (NSString *)displayTextForUserLine:(NSString *)line
+{
+	if ([line hasPrefix:@"[*] "]) return [line substringFromIndex:4];
+	if ([line hasPrefix:@"[+] "]) return [line substringFromIndex:4];
+	if ([line hasPrefix:@"[!] "]) return [line substringFromIndex:4];
+	return line ?: @"";
 }
 
 - (void)languageTapped
@@ -190,11 +402,17 @@
 	[[TIDLogger sharedLogger] flushSync];
 }
 
-- (void)loggerDidUpdate
+- (void)loggerDidAppendUserLine:(NSNotification *)notification
 {
-	// Short progress on screen; full technical log stays in Diagnostics.
-	self.logView.text = [TIDLogger sharedLogger].userText;
-	[self.logView scrollRectToVisible:CGRectMake(0, self.logView.contentSize.height - 1, 1, 1) animated:NO];
+	NSDictionary *info = notification.userInfo ?: @{};
+	NSString *line = info[TIDLoggerUserLineKey] ?: @"";
+	NSString *kind = info[TIDLoggerUserLineKindKey] ?: @"progress";
+	[self.logView showText:[self displayTextForUserLine:line] kind:kind];
+}
+
+- (void)loggerDidClear
+{
+	[self.logView clearLogs];
 }
 
 - (void)dismissRecoveryBanner
@@ -202,7 +420,10 @@
 	[[TIDRecovery shared] markFinished];
 	self.lastAttempt = nil;
 	self.recoveryBanner.text = @"";
-	self.recoveryBannerHeight.constant = 0;
+	[UIView animateWithDuration:0.25 animations:^{
+		self.recoveryBannerHeight.constant = 0;
+		[self.view layoutIfNeeded];
+	}];
 }
 
 - (void)installTapped
@@ -211,7 +432,8 @@
 	self.installing = YES;
 	self.installFinished = NO;
 	self.installSucceeded = NO;
-	self.installButton.enabled = NO;
+	[self.logView clearLogs];
+
 	[self applyLocalization];
 	[[TIDLogger sharedLogger] clear];
 	[[TIDRecovery shared] beginAttempt];
@@ -225,7 +447,7 @@
 		self.installing = NO;
 		self.installFinished = YES;
 		self.installSucceeded = success;
-		self.installButton.enabled = YES;
+		[self.logView setFinished:success];
 		[self applyLocalization];
 	}];
 }

@@ -12,6 +12,7 @@ TrollInstallerDark_FILES = \
 	Sources/main.m \
 	Sources/TIDAppDelegate.m \
 	Sources/TIDLogger.m \
+	Sources/TIDAnimatedLogView.m \
 	Sources/TIDRecovery.m \
 	Sources/TIDLanguage.m \
 	Sources/TIDDevice.m \
@@ -36,7 +37,7 @@ TrollInstallerDark_FILES = \
 	Sources/Lara/TaskRop/vm.m \
 	Sources/Lara/TaskRop/findcachedataoff.m
 
-TrollInstallerDark_FRAMEWORKS = UIKit Foundation CoreFoundation Security
+TrollInstallerDark_FRAMEWORKS = UIKit Foundation CoreFoundation Security QuartzCore
 TrollInstallerDark_LIBRARIES = archive xpf grabkernel2
 TrollInstallerDark_CFLAGS = -fobjc-arc -Wno-everything \
 	-include $(CURDIR)/Sources/Lara/compat_cpu.h \

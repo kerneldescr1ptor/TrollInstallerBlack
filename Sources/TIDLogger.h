@@ -7,6 +7,11 @@ NS_ASSUME_NONNULL_BEGIN
 double TIDLogElapsedSeconds(void);
 NSString *TIDLogElapsedString(void);
 
+extern NSString * const TIDLoggerDidAppendUserLineNotification;
+extern NSString * const TIDLoggerUserLineKey;
+extern NSString * const TIDLoggerUserLineKindKey; // progress | success | error
+extern NSString * const TIDLoggerDidClearNotification;
+
 @interface TIDLogger : NSObject
 + (instancetype)sharedLogger;
 // Full technical log: T+ timestamps, addresses, byte values. Written to disk

@@ -3,6 +3,10 @@
 #import <mach/mach_time.h>
 
 static NSString *const TIDLoggerDidUpdateNotification = @"TIDLoggerDidUpdateNotification";
+NSString * const TIDLoggerDidAppendUserLineNotification = @"TIDLoggerDidAppendUserLineNotification";
+NSString * const TIDLoggerUserLineKey = @"TIDLoggerUserLine";
+NSString * const TIDLoggerUserLineKindKey = @"TIDLoggerUserLineKind";
+NSString * const TIDLoggerDidClearNotification = @"TIDLoggerDidClearNotification";
 
 static uint64_t sLogClockStart = 0;
 static double sLogClockSecondsPerTick = 1.0 / 1000000000.0;
@@ -68,18 +72,29 @@ NSString *TIDLogElapsedString(void)
 	printf("%s", line.UTF8String);
 }
 
-- (void)appendUserLine:(NSString *)line detail:(NSString *)detail
+- (void)appendUserLine:(NSString *)line kind:(NSString *)kind detail:(NSString *)detail
 {
 	@synchronized (self) {
 		[_userBuffer appendFormat:@"%@\n", line];
 	}
 	[self log:detail];
+
+	// The animated Dopamine-style log view consumes one line at a time.
+	// Technical log consumers keep using TIDLoggerDidUpdateNotification.
+	dispatch_async(dispatch_get_main_queue(), ^{
+		[[NSNotificationCenter defaultCenter]
+			postNotificationName:TIDLoggerDidAppendUserLineNotification
+			object:self
+			userInfo:@{TIDLoggerUserLineKey: line,
+			           TIDLoggerUserLineKindKey: kind ?: @"progress"}];
+	});
 }
 
 - (void)user:(NSString *)message
 {
 	if (message.length == 0) return;
 	[self appendUserLine:[NSString stringWithFormat:@"[*] %@", message]
+				    kind:@"progress"
 				  detail:[NSString stringWithFormat:@"[user] %@", message]];
 }
 
@@ -87,6 +102,7 @@ NSString *TIDLogElapsedString(void)
 {
 	if (message.length == 0) return;
 	[self appendUserLine:[NSString stringWithFormat:@"[+] %@", message]
+				    kind:@"success"
 				  detail:[NSString stringWithFormat:@"[user-success] %@", message]];
 }
 
@@ -94,6 +110,7 @@ NSString *TIDLogElapsedString(void)
 {
 	if (message.length == 0) return;
 	[self appendUserLine:[NSString stringWithFormat:@"[!] %@", message]
+				    kind:@"error"
 				  detail:[NSString stringWithFormat:@"[user-error] %@", message]];
 }
 
@@ -112,6 +129,7 @@ NSString *TIDLogElapsedString(void)
 	}
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[[NSNotificationCenter defaultCenter] postNotificationName:TIDLoggerDidUpdateNotification object:self];
+		[[NSNotificationCenter defaultCenter] postNotificationName:TIDLoggerDidClearNotification object:self];
 	});
 }
 
