@@ -3,7 +3,7 @@
 #import "TIDLanguage.h"
 #include "Lara/darksword.h"
 
-static NSString *const kTIDRecoveryBuild = @"SAFE-PE-v9";
+static NSString *const kTIDRecoveryBuild = @"SAFE-PE-v10";
 
 // One of these is always shown in the post-reboot banner. If a record is
 // missing, corrupt or from another build, we show "unknown-stage" instead of
