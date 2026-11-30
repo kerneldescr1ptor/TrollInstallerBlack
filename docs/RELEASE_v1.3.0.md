@@ -5,10 +5,6 @@
 **IPA SHA-256:** `E5130E93FA852740FDC7836A2264984C9B0119522F2E26151EDBEA39C1EB7832`  
 **Build:** SAFE-PE-v9, TheosWin on Windows, `MinimumOSVersion` 17.0
 
-**Search terms:** trollinstaller ios 17.0-17.3.1, TrollStore iOS 17,
-TrollInstallerDark, TrollInstaller iOS 17, DarkSword iOS 17,
-Dopamine iOS 17, TheosWin Windows TrollStore installer.
-
 ---
 
 ## English
@@ -70,10 +66,6 @@ TrollInstallerX), rooootdev (lara/DarkSword) and opa334 (Dopamine).
 ---
 
 ## Русский
-
-Ключевые запросы: trollinstaller ios 17.0-17.3.1, TrollStore iOS 17,
-TrollInstallerDark, TrollInstaller для iOS 17, DarkSword iOS 17,
-Dopamine iOS 17, установщик TrollStore с Windows через TheosWin.
 
 Этот релиз отвечает на сообщённую ошибку на экране:
 

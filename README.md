@@ -2,8 +2,6 @@
 
 TrollInstaller for **iOS 17.0-17.3.1**. TrollStore installer for iOS 17. A Windows-native TheosWin rebuild using Lara DarkSword and Dopamine-derived privilege escalation.
 
-If you searched for **trollinstaller ios 17.0-17.3.1**, **TrollStore iOS 17**, **TrollInstallerDark**, **TrollInstaller iOS 17**, **DarkSword iOS 17** or **Dopamine iOS 17.0-17.3.1**, this repository is the project you are looking for.
-
 Русский: **TrollInstaller для iOS 17.0-17.3.1**, установщик TrollStore для iOS 17, пересборка под Windows через TheosWin.
 
 Repository: https://github.com/kerneldescr1ptor/TrollInstallerDark  
