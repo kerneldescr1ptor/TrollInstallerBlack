@@ -17,6 +17,7 @@
 #import "utils.h"
 #import "vnode.h"
 #import "darksword.h"
+#import "TIDSettings.h"
 
 #define SYSTEM_VERSION_GREATER_THAN_OR_EQUAL_TO(v) ([[[UIDevice currentDevice] systemVersion] compare:v options:NSNumericSearch] != NSOrderedAscending)
 #define SYSTEM_VERSION_LESS_THAN(v) ([[[UIDevice currentDevice] systemVersion] compare:v options:NSNumericSearch] == NSOrderedAscending)
@@ -479,6 +480,66 @@ bool iskcachevalid(NSString* kc) {
         }
     }
     return false;
+}
+
+static NSString *tidKernelVersionString(void)
+{
+    const char *version = gXPF.kernelVersionString;
+    if (!version || !*version) return nil;
+    return [NSString stringWithUTF8String:version];
+}
+
+NSString *tidInspectKernelCache(NSString *kcpath)
+{
+    if (!iskcachevalid(kcpath)) return nil;
+    if (xpf_start_with_kernel_path(kcpath.UTF8String) != 0) {
+        printf("(offs) xpf start error: %s\n", xpf_get_error());
+        return nil;
+    }
+    NSString *version = tidKernelVersionString();
+    xpf_stop();
+    return version;
+}
+
+BOOL tidApplyKernelCacheOffsets(NSString *kcpath, NSString **versionOut)
+{
+    if (versionOut) *versionOut = nil;
+    if (!iskcachevalid(kcpath)) return NO;
+    if (xpf_start_with_kernel_path(kcpath.UTF8String) != 0) {
+        printf("(offs) xpf start error: %s\n", xpf_get_error());
+        return NO;
+    }
+    NSString *version = tidKernelVersionString();
+    xpf_stop();
+    if (versionOut) *versionOut = version;
+    if (!version.length) return NO;
+
+    // This build only supports iOS 17.0 - 17.3.1 (Darwin 23.x). Applying the
+    // iOS 17 table to another firmware would point PE at unrelated fields.
+    if ([version rangeOfString:@"23."].location == NSNotFound) return NO;
+
+    TIDSettings *settings = [TIDSettings shared];
+    [settings setOffset:0x18 forKey:TIDSettingProcROOffsetKey];
+    [settings setOffset:0x60 forKey:TIDSettingProcPIDOffsetKey];
+    [settings setOffset:0x454 forKey:TIDSettingProcFlagOffsetKey];
+    [settings setOffset:0x20 forKey:TIDSettingProcROUcredOffsetKey];
+    [settings setOffset:0x78 forKey:TIDSettingUcredLabelOffsetKey];
+    [settings setOffset:0x18 forKey:TIDSettingUcredUIDOffsetKey];
+    [settings setOffset:0x1C forKey:TIDSettingUcredRUIDOffsetKey];
+    [settings setOffset:0x20 forKey:TIDSettingUcredSVUIDOffsetKey];
+    [settings setOffset:0x28 forKey:TIDSettingUcredGroupsOffsetKey];
+    [settings setOffset:0x68 forKey:TIDSettingUcredRGIDOffsetKey];
+    [settings setOffset:0x6C forKey:TIDSettingUcredSVGIDOffsetKey];
+    [settings setOffset:0x10 forKey:TIDSettingLabelSlotOffsetKey];
+    [settings setOffset:0x3C forKey:TIDSettingProcSVUIDOffsetKey];
+    [settings setOffset:0x40 forKey:TIDSettingProcSVGIDOffsetKey];
+    [settings setOffset:0x40 forKey:TIDSettingTaskTokensOffsetKey];
+    [settings setOffset:0x08 forKey:TIDSettingAuditTokenOffsetKey];
+    settings.kernelVersion = version;
+    settings.kernelCacheOffsets = YES;
+    [settings save];
+    printf("(offs) applied iOS 17 PE offsets from kernel cache: %s\n", version.UTF8String);
+    return YES;
 }
 
 bool dlkcache(void) {

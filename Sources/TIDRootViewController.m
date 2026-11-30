@@ -4,6 +4,8 @@
 #import "TIDLogger.h"
 #import "TIDRecovery.h"
 #import "TIDLanguage.h"
+#import "TIDSettings.h"
+#import "TIDSettingsViewController.h"
 #import "TIDAnimatedLogView.h"
 #import <QuartzCore/QuartzCore.h>
 
@@ -36,6 +38,7 @@ static UIColor *TIDFailureColor(void)
 @property (nonatomic, strong) UILabel *darkSwordLabel;
 @property (nonatomic, strong) UIButton *installButton;
 @property (nonatomic, strong) UIButton *creditsButton;
+@property (nonatomic, strong) UIButton *settingsButton;
 @property (nonatomic, strong) UIButton *diagnosticsButton;
 @property (nonatomic, strong) UIButton *languageButton;
 @property (nonatomic, strong) UIStackView *footerStack;
@@ -221,11 +224,13 @@ static UIColor *TIDFailureColor(void)
 
 	self.creditsButton = [self pillButtonWithTitle:TIDLocalized(@"credits") fontSize:13];
 	[self.creditsButton addTarget:self action:@selector(showCredits) forControlEvents:UIControlEventTouchUpInside];
+	self.settingsButton = [self pillButtonWithTitle:TIDLocalized(@"settings") fontSize:13];
+	[self.settingsButton addTarget:self action:@selector(showSettings) forControlEvents:UIControlEventTouchUpInside];
 	self.diagnosticsButton = [self pillButtonWithTitle:TIDLocalized(@"diagnostics") fontSize:13];
 	[self.diagnosticsButton addTarget:self action:@selector(showDiagnostics) forControlEvents:UIControlEventTouchUpInside];
 
 	self.footerStack = [[UIStackView alloc] initWithArrangedSubviews:@[
-		self.creditsButton, self.diagnosticsButton
+		self.creditsButton, self.settingsButton, self.diagnosticsButton
 	]];
 	self.footerStack.translatesAutoresizingMaskIntoConstraints = NO;
 	self.footerStack.axis = UILayoutConstraintAxisHorizontal;
@@ -346,6 +351,7 @@ static UIColor *TIDFailureColor(void)
 	self.logHintLabel.text = TIDLocalized(@"progressHint");
 	[self.languageButton setTitle:TIDLocalized(@"languageButton") forState:UIControlStateNormal];
 	[self.creditsButton setTitle:TIDLocalized(@"credits") forState:UIControlStateNormal];
+	[self.settingsButton setTitle:TIDLocalized(@"settings") forState:UIControlStateNormal];
 	[self.diagnosticsButton setTitle:TIDLocalized(@"diagnostics") forState:UIControlStateNormal];
 
 	NSString *installTitle = TIDLocalized(@"install");
@@ -437,7 +443,9 @@ static UIColor *TIDFailureColor(void)
 	[self applyLocalization];
 	[[TIDLogger sharedLogger] clear];
 	[[TIDRecovery shared] beginAttempt];
-	[[TIDRecovery shared] setStage:@"install-tapped" detail:[NSString stringWithFormat:@"iOS %@", self.device.systemVersion ?: @"unknown"]];
+	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"[settings] %@", [TIDSettings shared].logDescription]];
+	[[TIDRecovery shared] setStage:@"install-tapped" detail:[NSString stringWithFormat:@"iOS %@ | %@",
+	                              self.device.systemVersion ?: @"unknown", [TIDSettings shared].logDescription]];
 
 	__weak typeof(self) weakSelf = self;
 	TIDInstaller *installer = [[TIDInstaller alloc] init];
@@ -450,6 +458,16 @@ static UIColor *TIDFailureColor(void)
 		[self.logView setFinished:success];
 		[self applyLocalization];
 	}];
+}
+
+- (void)showSettings
+{
+	TIDSettingsViewController *settings = [[TIDSettingsViewController alloc] init];
+	UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:settings];
+	navigation.modalPresentationStyle = UIModalPresentationFullScreen;
+	[self presentViewController:navigation animated:YES completion:nil];
+	[[TIDLogger sharedLogger] log:[NSString stringWithFormat:@"[settings] opened: %@", [TIDSettings shared].logDescription]];
+	[[TIDLogger sharedLogger] flushSync];
 }
 
 - (void)showDiagnostics

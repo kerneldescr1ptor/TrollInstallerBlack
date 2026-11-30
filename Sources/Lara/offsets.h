@@ -113,12 +113,15 @@ NSDictionary *alloffs(void);
 void savealloffsets(void);
 
 bool verifykernoffsets(void);
+bool iskcachevalid(NSString *kc);
+NSString *tidInspectKernelCache(NSString *kcpath);
+BOOL tidApplyKernelCacheOffsets(NSString *kcpath, NSString **versionOut);
 bool emergencyfixfunctiontobereplacedlateronquestionmark(void);
 
 void offsets_init(void);
 
 bool dlkcache(void);
-static bool resolvekernoffsets(NSString *kcpath);
+bool resolvekernoffsets(NSString *kcpath);
 uint64_t getrootvnode(void);
 uint64_t getmacprocenforceoff(void);
 NSString *getkerncache(void);

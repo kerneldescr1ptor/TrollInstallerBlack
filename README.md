@@ -5,8 +5,8 @@ TrollInstaller for **iOS 17.0-17.3.1**. TrollStore installer for iOS 17. A Windo
 Русский: **TrollInstaller для iOS 17.0-17.3.1**, установщик TrollStore для iOS 17, пересборка под Windows через TheosWin.
 
 Repository: https://github.com/kerneldescr1ptor/TrollInstallerDark  
-Current release v1.6.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.6.0  
-Previous release v1.5.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.5.0
+Current release v1.7.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.7.0  
+Previous release v1.6.0: https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.6.0
 
 This folder is the Objective-C/UIKit rebuild of TrollInstallerDark using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit Swift imports on Windows. The supported range is iOS 17.0 through 17.3.1 only; older iOS versions are intentionally not supported by this port.
 
@@ -48,7 +48,7 @@ The package published in `packages/TrollInstallerDark.ipa` is the current beta b
 1. **Prepare the device.** Use an iPhone or iPad on iOS **17.0 - 17.3.1**. This is the only supported range: it is advertised in the interface, enforced by `TIDDevice.isSupported`, and set as `MinimumOSVersion` in `Info.plist`.
 2. **Sideload the IPA.** Install `TrollInstallerDark.ipa` with a developer certificate, AltStore, SideStore, TrollStore, or another available method. Bundle identifier: `com.tweakinject.trollinstallerdark`.
 3. **Optional diagnostics bridge.** If automatic log forwarding is required, start `autofix_bridge.py` on the computer. Logs are always written locally to `Documents/TIDAutoFix.log` even when the bridge is unreachable.
-4. **Launch the installer.** Open the app and select **English** or **Russian** with the language button if needed.
+4. **Launch the installer.** Open the app and select **English** or **Russian** with the language button if needed. **Settings** is available for kernelcache import, PE offsets, write mode and logical write-window size; defaults are correct for iOS 17.0-17.3.1.
 5. **Start installation.** Tap **Install TrollStore**. The app runs DarkSword, PAC gadget setup, Dopamine-derived privilege escalation, extraction of `TrollStore.tar`, replacement of the Tips executable with TrollStore Helper, and immediate helper execution to install TrollStore.
 6. **A reboot may still occur.** The kernel-patch reboot is under investigation and is **not claimed fixed**. After a reboot, reopen the app; a red banner shows the last recorded stage, error and build identifier. Tap **Diagnostics** for raw recovery files.
 7. **Verify completion.** A successful run replaces `Tips.app/Tips` with TrollStore Helper, keeps the original as `Tips.original`, and sets `CFBundleDisplayName` to `TrollStore Helper`.
@@ -71,18 +71,21 @@ Tips.app/Tips.original -> original Tips executable
 
 `CFBundleDisplayName` is set to `TrollStore Helper`.
 
-## Privilege escalation (SAFE-PE-v11)
+## Privilege escalation (SAFE-PE-v12)
 
 Lara's `sbx_elevate()` is broken upstream and can panic on iOS 17. It is replaced by a deterministic Dopamine-derived path in `Sources/PEBypass.m`:
 
 - No `sbx_ucredbyproc()`, no SMR guessing, no proc-list walk, no launchd fallback. Only `ds_get_our_proc()` is trusted, with a pid cross-check.
-- Strict iOS 17 offsets are required before any read/write: `proc_ro=0x18`, `pid=0x60`, `flag=0x454`, `ucred=0x20`, `label=0x78`.
+- DarkSword's exploit offsets must still match the iOS 17 table exactly: `proc_ro=0x18`, `pid=0x60`, `flag=0x454`, `ucred=0x20`, `label=0x78`. User Settings only change the PE write offsets, never the exploit offsets.
 - PAC detection masks CPU_SUBTYPE capability bits, as Dopamine does, so XPACI is not skipped on arm64e.
-- The ucred patch uses three in-object windows: `+0x18..0x37`, `+0x38..0x57` and `+0x58..0x77`. The first `0x18` bytes (`cr_lock`, `ucred_rw`, `cr_ref`) are never written, and the last window stops before the MAC label at `+0x78`. A window starting at `+0x00` rewrote those SMR/refcount fields with stale values and left `getuid()` at 501.
-- Privileges are verified in userland with `getuid()/getgid()` plus a filesystem probe. Per-field kernel readback no longer aborts, because iOS 17 ucred is SMR/refcount-managed and a readback can be stale (the reported `ucred+0x18 readback 0x1f15` case). An early `getuid()` check after the first window now aborts if the uid write did not take effect.
+- The default Dopamine mode writes `proc+svuid/svgid` first, then minimal ucred fields `uid`, `ruid`, `svuid`, `groups[0]`, `rgid` and `svgid`. This matches Dopamine's `elevatePrivileges()` order and is the fix for the repeated `uid write did not take effect. uid=501 gid=501` case.
+- If `getuid()/getgid()` still report 501 after the selected mode, the installer re-reads `proc_ro -> ucred` and retries the minimal Dopamine set against the freshly resolved credential before failing.
+- The previous three-window mode remains available as **Blocks** (`+0x18..0x37`, `+0x38..0x57`, `+0x58..0x77`), and **Custom** allows a start from `0x18` to `0x58` with 4-32 logical bytes. Lara always writes 32 physical bytes; only recognized fields inside the logical window are zeroed.
+- The first `0x18` bytes of `struct ucred` and the MAC label at `+0x78` are never included in a ucred write window.
+- Privileges are verified in userland with `getuid()/getgid()` plus a filesystem probe. Per-field kernel readback does not abort, because iOS 17 ucred is SMR/refcount-managed and a readback can be stale.
 - One MAC sandbox label write: `label+0x10 = -1`.
-- Skipped: `proc_ro.csflags`/platformization, P_SUGID/proc flags, `sbx_escape()` chain patching and launchd ucred theft.
-- Stages `writing-ucred-block1` through `writing-ucred-block3` pinpoint the exact write window.
+- Optional audit-token patching is available in Settings but is off by default. Still skipped: `proc_ro.csflags`/platformization, P_SUGID/proc flags, `sbx_escape()` chain patching and launchd ucred theft.
+- Stages such as `writing-privilege-fields`, `retry-read-proc-ro` and `retry-ucred-dopamine` pinpoint the exact write or retry step.
 
 After the bypass succeeds, TrollStore installation runs immediately in the same install flow.
 
@@ -107,7 +110,9 @@ Received logs are stored in `device_logs\`. Use `?dryrun=1` on the POST to save 
 
 ## Interface and animated log
 
-The main screen uses a gradient background with rounded cards, a status pill and a two-button footer. The plain progress text view was replaced by `TIDAnimatedLogView`: one row per user-visible step, a spinner during the step, a checkmark or error icon when it finishes, fade/slide spring animation, light haptics and automatic scrolling. Only the last 8 rows stay on screen; the full technical log remains in Diagnostics and `Documents/TIDAutoFix.log`. The log presentation is inspired by Dopamine.
+The main screen uses a gradient background with rounded cards, a status pill and a three-button footer (Credits, Settings, Diagnostics). The plain progress text view was replaced by `TIDAnimatedLogView`: one row per user-visible step, a spinner during the step, a checkmark or error icon when it finishes, fade/slide spring animation, light haptics and automatic scrolling. Only the last 8 rows stay on screen; the full technical log remains in Diagnostics and `Documents/TIDAutoFix.log`. The log presentation is inspired by Dopamine.
+
+The Settings screen supports kernelcache import, iOS 17 offset application/editing, write mode selection, logical write-window size and optional audit-token patching. Current settings are logged at every install start.
 
 ## Credits text
 
@@ -137,14 +142,15 @@ The interface supports **English** and **Russian**. The choice is persisted in `
 
 - EN technical report: `docs/GITHUB_POST.md`
 - RU technical report: `docs/GITHUB_POST_RU.md`
+- v1.7.0 release notes (EN + RU): `docs/RELEASE_v1.7.0.md`
 - v1.6.0 release notes (EN + RU): `docs/RELEASE_v1.6.0.md`
 - v1.5.0 release notes (EN + RU): `docs/RELEASE_v1.5.0.md`
 - v1.4.0 release notes (EN + RU): `docs/RELEASE_v1.4.0.md`
 - v1.3.0 release notes (EN + RU): `docs/RELEASE_v1.3.0.md`
 - v1.2.0 release notes: `docs/RELEASE_v1.2.0.md`
 
-Verified IPA SHA-256 for v1.6.0:
+Verified IPA SHA-256 for v1.7.0:
 
 ```text
-F1331A75000C54C56D139FF480820A64818E54801C354DEE55663B55080C69C1
+6F3203F5D211556F8890CE5D80D63E1A5913A1F712BE432E39079EF7DAD1ADAF
 ```
