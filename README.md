@@ -143,6 +143,7 @@ The interface supports **English** and **Russian**. The choice is persisted in `
 - EN technical report: `docs/GITHUB_POST.md`
 - RU technical report: `docs/GITHUB_POST_RU.md`
 - v1.8.0 release notes (EN + RU): `docs/RELEASE_v1.8.0.md`
+- v1.8.0 source archive (all TheosWin sources): `assets/TrollInstallerDark-v1.8.0-source.zip`
 - v1.7.0 release notes (EN + RU): `docs/RELEASE_v1.7.0.md`
 - v1.6.0 release notes (EN + RU): `docs/RELEASE_v1.6.0.md`
 - v1.5.0 release notes (EN + RU): `docs/RELEASE_v1.5.0.md`
@@ -154,4 +155,10 @@ Verified IPA SHA-256 for v1.8.0:
 
 ```text
 FABF26DA70C7533BFA8C90748B83D7ADB6643FF56111D1F7BE7DD607D30BD8EB
+```
+
+Verified source ZIP SHA-256 for v1.8.0:
+
+```text
+947258AE92F378F6F2EB0BE3B670702C2CAAC1F6672D71B1EC2762AF6084597C
 ```

@@ -4,6 +4,7 @@
 **Release:** https://github.com/kerneldescr1ptor/TrollInstallerDark/releases/tag/v1.8.0  
 **IPA SHA-256:** `FABF26DA70C7533BFA8C90748B83D7ADB6643FF56111D1F7BE7DD607D30BD8EB`  
 **IPA size:** `3202448` bytes  
+**Source ZIP:** `TrollInstallerDark-v1.8.0-source.zip` — SHA-256 `947258AE92F378F6F2EB0BE3B670702C2CAAC1F6672D71B1EC2762AF6084597C` — `3203394` bytes<br>
 **Build:** SAFE-PE-v12, TheosWin on Windows, `MinimumOSVersion` 17.0
 
 ---
@@ -21,6 +22,7 @@ v1.8.0 is an interface and responsiveness update for the **iOS 17.0-17.3.1 only*
 - **More refined controls.** Switches, the segmented write-mode control, text fields and table cells now follow the active theme. Footer buttons, cards and the install button received subtle shadows, borders and highlights.
 - **Ambient detail.** A soft accent glow sits behind the hero card, and the install button has a diagonal shine layer.
 - **Reset includes appearance.** Resetting settings restores the default preset and hue together with the PE defaults. Current theme and hue are included in the `[settings]` log line.
+- **Source archive attached.** `TrollInstallerDark-v1.8.0-source.zip` contains all TheosWin sources, resources, scripts and docs, and is also committed under `assets/`.
 
 ### Important status
 
@@ -50,6 +52,7 @@ v1.8.0 — обновление интерфейса и отзывчивости
 - **Более аккуратные элементы.** Переключатели, сегментированный режим записи, поля ввода и ячейки теперь следуют активной теме. Нижние кнопки, карточки и кнопка установки получили мягкие тени, границы и блики.
 - **Мелкие детали.** За главной карточкой появилось мягкое свечение акцента, а на кнопке установки — диагональный блик.
 - **Сброс включает оформление.** Сброс настроек возвращает пресет и оттенок по умолчанию вместе с PE-значениями. Тема и оттенок добавляются в строку лога `[settings]`.
+- **Архив исходников приложен.** `TrollInstallerDark-v1.8.0-source.zip` содержит все исходники TheosWin, ресурсы, скрипты и документацию; он также зафиксирован в `assets/`.
 
 ### Статус и предупреждение
 
