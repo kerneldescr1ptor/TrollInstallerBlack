@@ -70,7 +70,7 @@
 	self.label.translatesAutoresizingMaskIntoConstraints = NO;
 	self.label.text = self.text;
 	self.label.numberOfLines = 0;
-	self.label.font = [UIFont monospacedSystemFontOfSize:13 weight:UIFontWeightSemibold];
+	self.label.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
 	self.label.textColor = [TIDTheme textColor];
 	[self addSubview:self.label];
 	[self addSubview:self.statusImageView];
@@ -103,7 +103,7 @@
 		[self.spinner stopAnimating];
 		self.spinner.hidden = YES;
 		self.statusImageView.hidden = (statusImage == nil);
-		self.label.font = [UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
+		self.label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
 		self.label.textColor = [TIDTheme secondaryTextColor];
 		self.dotView.backgroundColor = statusTint;
 	} else {
@@ -127,7 +127,7 @@
 
 	[UIView animateWithDuration:0.25 animations:^{
 		self.spinner.alpha = 0.0;
-		self.label.font = [UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
+		self.label.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
 		self.label.textColor = [TIDTheme secondaryTextColor];
 		self.dotView.backgroundColor = success;
 	} completion:^(BOOL finished) {

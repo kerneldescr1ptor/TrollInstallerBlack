@@ -164,11 +164,14 @@ static void TIDThemePostChange(void)
 
 + (UIColor *)accentColor
 {
-	NSDictionary *preset = TIDThemePresetForIdentifier([self currentPresetIdentifier]);
-	return TIDThemeColor([self accentHue],
-	                     [preset[@"saturation"] floatValue],
-	                     [preset[@"brightness"] floatValue],
-	                     1.0f);
+	if (TIDThemeIsLightMode()) {
+		NSDictionary *preset = TIDThemePresetForIdentifier([self currentPresetIdentifier]);
+		return TIDThemeColor([self accentHue],
+		                     [preset[@"saturation"] floatValue],
+		                     [preset[@"brightness"] floatValue],
+		                     1.0f);
+	}
+	return [UIColor colorWithWhite:0.92f alpha:1.0f];
 }
 
 + (UIColor *)accentColorWithAlpha:(CGFloat)alpha
@@ -222,7 +225,7 @@ static void TIDThemePostChange(void)
 	}
 	return @[
 		[UIColor colorWithWhite:0.0f alpha:1.0f],
-		TIDThemeColor(hue, saturation * 0.35f, 0.05f, 1.0f),
+		[UIColor colorWithWhite:0.0f alpha:1.0f],
 		[UIColor colorWithWhite:0.0f alpha:1.0f]
 	];
 }
@@ -238,8 +241,8 @@ static void TIDThemePostChange(void)
 		];
 	}
 	return @[
-		[accent colorWithAlphaComponent:0.10f],
-		[accent colorWithAlphaComponent:0.03f],
+		[accent colorWithAlphaComponent:0.0f],
+		[accent colorWithAlphaComponent:0.0f],
 		[accent colorWithAlphaComponent:0.0f]
 	];
 }
@@ -247,18 +250,19 @@ static void TIDThemePostChange(void)
 + (UIColor *)cardColor
 {
 	if (TIDThemeIsLightMode()) return [UIColor colorWithWhite:1.0f alpha:0.82f];
-	return [UIColor colorWithWhite:0.04f alpha:0.98f];
+	return [UIColor colorWithWhite:0.07f alpha:1.0f];
 }
 
 + (UIColor *)cardBorderColor
 {
-	return [[self accentColor] colorWithAlphaComponent:TIDThemeIsLightMode() ? 0.28f : 0.42f];
+	if (TIDThemeIsLightMode()) return [[self accentColor] colorWithAlphaComponent:0.28f];
+	return [UIColor colorWithWhite:0.22f alpha:1.0f];
 }
 
 + (UIColor *)pillColor
 {
 	if (TIDThemeIsLightMode()) return [UIColor colorWithWhite:0.0f alpha:0.045f];
-	return [UIColor colorWithWhite:0.10f alpha:0.98f];
+	return [UIColor colorWithWhite:0.12f alpha:1.0f];
 }
 
 + (UIColor *)textColor
