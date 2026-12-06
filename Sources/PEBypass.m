@@ -536,17 +536,19 @@ static void TIDSbxLogBridge(const char *message)
 	TIDPELog(@"[sbx] %s", message);
 }
 
-static BOOL TIDTrySandboxExtensionChain(void)
+static BOOL TIDTrySandboxExtensionChain(uint64_t proc)
 {
 	TIDStage(@"writing-sandbox-ext-chain");
-	TIDPELog(@"trying experimental sbx_escape() extension-chain bypass");
+	TIDPELog(@"trying experimental sbx_escape() extension-chain bypass (proc=0x%llx)", (unsigned long long)proc);
 	sbx_setlogcallback(TIDSbxLogBridge);
+	int rc = -1;
 	@try {
-		sbx_escape();
+		rc = sbx_escape(proc);
 	} @catch (NSException *exception) {
 		TIDPELog(@"sbx_escape raised %@: %@", exception.name, exception.reason ?: @"");
 	}
 	sbx_setlogcallback(NULL);
+	TIDPELog(@"sbx_escape() returned %d", rc);
 	NSString *reason = nil;
 	if (TIDSandboxProbe(&reason)) {
 		TIDPELog(@"sandbox cleared via extension chain");
@@ -733,12 +735,12 @@ BOOL TIDAcquireRootAndUnsandbox(void)
 	// used when explicitly selected or when Auto has exhausted label writes.
 	BOOL sandboxCleared = NO;
 	if (config.sandboxMode == TIDSandboxBypassModeExtensionChain) {
-		sandboxCleared = TIDTrySandboxExtensionChain();
+		sandboxCleared = TIDTrySandboxExtensionChain(proc);
 	} else {
 		sandboxCleared = TIDTrySandboxLabelSlots(label, config);
 		if (!sandboxCleared && config.sandboxMode == TIDSandboxBypassModeAuto) {
 			TIDPELog(@"label-slot sandbox bypass did not clear sandbox; trying experimental extension chain");
-			sandboxCleared = TIDTrySandboxExtensionChain();
+			sandboxCleared = TIDTrySandboxExtensionChain(proc);
 		}
 	}
 
