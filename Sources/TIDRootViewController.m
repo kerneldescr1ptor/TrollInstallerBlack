@@ -427,7 +427,7 @@ static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
 	[self.creditsButton setTitle:[NSString stringWithFormat:@"[%@]", [TIDLocalized(@"credits") uppercaseString]] forState:UIControlStateNormal];
 	[self.settingsButton setTitle:[NSString stringWithFormat:@"[%@]", [TIDLocalized(@"settings") uppercaseString]] forState:UIControlStateNormal];
 	[self.diagnosticsButton setTitle:[NSString stringWithFormat:@"[%@]", [TIDLocalized(@"diagnostics") uppercaseString]] forState:UIControlStateNormal];
-	NSString *dev = self.device.deviceModel ?: @"ios";
+	NSString *dev = self.device.modelIdentifier ?: @"ios";
 	NSString *ver = self.device.systemVersion ?: @"17";
 	self.terminalBarLabel.text = [NSString stringWithFormat:@"root@%@ ios%@ $ trollinstallerblack --safe", dev, ver];
 
