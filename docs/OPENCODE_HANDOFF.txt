@@ -18,10 +18,11 @@ The GitHub-visible text must stay installer-focused; avoid search-phrase prose.
 
 2. CURRENT RELEASE / IDENTITY
 -----------------------------
-Version target: 2.0.0 (rename + Dark/Light + exploit/bypass chooser + new icon)
+Latest published release: v2.1.0 (sandbox bypass modes + expanded exploit chooser + black terminal UI)
 App display name / executable / bundle name: TrollInstallerBlack
 Bundle identifier: com.tweakinject.trollinstallerblack
 IPA file name: TrollInstallerBlack.ipa
+Current IPA (v2.1.0): SHA-256 FEBCECC0699DB794FAEF39FFCB8B6A157E496F1EE7D31A93DC38BFC026B18A5A, 3423849 bytes.
 Main menu author line MUST stay exactly: remade by Twealinject and Empire
 Full credits stay in the Credits screen/log, not in the main-menu line.
 
@@ -88,22 +89,27 @@ Sources/Lara/... ............... DarkSword exploit, XPF offsets, compiled but mo
 docs/RELEASE_v*.md ............. historical release notes (keep old names/history)
 docs/GITHUB_POST*.md ........... EN/RU technical reports (updated for new repo name)
 
-6. APPEARANCE SYSTEM
---------------------
+6. APPEARANCE / UI
+------------------
 TIDSettings has TIDAppearanceMode (Dark=0, Light=1), key TID.appearanceMode.
 TIDTheme exposes appearanceMode/setAppearanceMode/applyInterfaceStyle.
 Dark is default. Accent presets and accent hue are applied ON TOP of either base.
 Presets: default, ellekit, blue, red, purple.
-Do not replace the mode system with a single hardcoded dark palette.
 Reset restores Dark + default preset + default hue.
 [settings] log line includes appearance=dark|light.
+
+Main UI (v2.1.0) is a black terminal-style console: monospaced header/status,
+[STATUS] badge, console log, and visible command buttons for LANG/CREDITS/SETTINGS/DIAGNOSTICS + >_ INSTALL.
+Keep all buttons visible on black background.
 
 7. EXPLOIT / BYPASS CHOOSER
 ---------------------------
 Settings > Privilege escalation now has:
   - Exploit row -> action sheet. Only Lara DarkSword is compiled/active.
-    badRecovery and Relaxin SPTM/PPL are shown as unavailable/disabled.
+    Disabled/unavailable names shown honestly: kfd, badRecovery (iOS 15 only),
+    multicast_bytecopy, weightBufs, Relaxin SPTM/PPL.
   - Bypass mode row -> action sheet with Dopamine / Blocks / Custom.
+  - Sandbox bypass row -> Auto / Label slot (configured) / Label slots 0x10+0x8 / Extension chain (experimental).
   - Write proc svuid/svgid switch (tag 811).
   - Patch audit token switch (tag 812).
 
@@ -117,7 +123,12 @@ Bypass write modes only change which ucred fields are zeroed:
   Dopamine (default): uid, ruid, svuid, groups[0], rgid, svguid; writes proc svuid/svgid first.
   Blocks: three 32-byte windows +0x18/+0x38/+0x58.
   Custom: user start/length; Lara still performs a 32-byte physical RMW.
-First 0x18 bytes of ucred and MAC label at +0x78 are never in write windows.
+First 0x18 bytes of ucred and MAC label at +0x78 are never in ucred write windows.
+
+Sandbox bypass (v2.1.0): Auto tries configured label slot, then 0x10, then 0x8
+(32-byte RMW, first 8 bytes 0xFF) and probes /var/mobile/.tid_unsandbox_probe after each.
+If still not writable, Auto may try experimental sbx_escape(proc) extension chain as last resort.
+Extension-chain mode is explicit/experimental only. No device log confirmed this fixes the issue.
 If uid/gid stay 501, SAFE-PE re-resolves proc_ro -> ucred and retries the
 Dopamine minimal set before failing.
 

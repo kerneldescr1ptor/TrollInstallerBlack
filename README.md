@@ -5,8 +5,8 @@ TrollInstaller for **iOS 17.0-17.3.1**. TrollStore installer for iOS 17. A Windo
 Русский: **TrollInstaller для iOS 17.0-17.3.1**, установщик TrollStore для iOS 17, пересборка под Windows через TheosWin.
 
 Repository: https://github.com/kerneldescr1ptor/TrollInstallerBlack  
-Current release v2.0.0: https://github.com/kerneldescr1ptor/TrollInstallerBlack/releases/tag/v2.0.0<br>
-Previous release v1.9.0: https://github.com/kerneldescr1ptor/TrollInstallerBlack/releases/tag/v1.9.0
+Current release v2.1.0: https://github.com/kerneldescr1ptor/TrollInstallerBlack/releases/tag/v2.1.0<br>
+Previous release v2.0.0: https://github.com/kerneldescr1ptor/TrollInstallerBlack/releases/tag/v2.0.0
 
 This folder is the Objective-C/UIKit rebuild of TrollInstallerBlack using TheosWin on Windows. The original Xcode/SwiftUI target was not used because TheosWin cannot compile SwiftUI/UIKit Swift imports on Windows. The supported range is iOS 17.0 through 17.3.1 only; older iOS versions are intentionally not supported by this port.
 
@@ -83,8 +83,8 @@ Lara's `sbx_elevate()` is broken upstream and can panic on iOS 17. It is replace
 - The previous three-window mode remains available as **Blocks** (`+0x18..0x37`, `+0x38..0x57`, `+0x58..0x77`), and **Custom** allows a start from `0x18` to `0x58` with 4-32 logical bytes. Lara always writes 32 physical bytes; only recognized fields inside the logical window are zeroed.
 - The first `0x18` bytes of `struct ucred` and the MAC label at `+0x78` are never included in a ucred write window.
 - Privileges are verified in userland with `getuid()/getgid()` plus a filesystem probe. Per-field kernel readback does not abort, because iOS 17 ucred is SMR/refcount-managed and a readback can be stale.
-- One MAC sandbox label write: `label+0x10 = -1`.
-- Optional audit-token patching is available in Settings but is off by default. Still skipped: `proc_ro.csflags`/platformization, P_SUGID/proc flags, `sbx_escape()` chain patching and launchd ucred theft.
+- Sandbox bypass is configurable in Settings: Auto (default) tries the configured label slot, then common slots `0x10` and `0x8` with a `/var/mobile/.tid_unsandbox_probe` check after each attempt. Experimental Lara `sbx_escape(proc)` extension-chain fallback is used only in Auto as a last resort or when explicitly selected.
+- Optional audit-token patching is available in Settings but is off by default. Still skipped by default: `proc_ro.csflags`/platformization, P_SUGID/proc flags and launchd ucred theft.
 - Stages such as `writing-privilege-fields`, `retry-read-proc-ro` and `retry-ucred-dopamine` pinpoint the exact write or retry step.
 
 After the bypass succeeds, TrollStore installation runs immediately in the same install flow.
@@ -110,7 +110,7 @@ Received logs are stored in `device_logs\`. Use `?dryrun=1` on the POST to save 
 
 ## Interface and animated log
 
-The main screen uses a gradient background with rounded cards, a status pill, a compact `EN`/`RU` language button and a three-button footer (Credits, Settings, Diagnostics). Accent glow, card shadows, a status badge with truncation, an install-button shine and themed controls make the interface calmer and more responsive. The plain progress text view was replaced by `TIDAnimatedLogView`: one row per user-visible step, a spinner during the step, a checkmark or error icon when it finishes, fade/slide spring animation, light haptics and automatic scrolling. Only the last 8 rows stay on screen; the full technical log remains in Diagnostics and `Documents/TIDAutoFix.log`. The log presentation is inspired by Dopamine.
+The main screen uses a black terminal-style console layout: a monospaced command header, `[READY]`-style status badge, console-like install log, visible command buttons (`[LANG]`, `[CREDITS]`, `[SETTINGS]`, `[DIAGNOSTICS]`) and a prominent `>_ INSTALL` action. The plain progress text view was replaced by `TIDAnimatedLogView`: one row per user-visible step, a spinner during the step, a checkmark or error icon when it finishes, fade/slide animation, light haptics and automatic scrolling. The full technical log remains in Diagnostics and `Documents/TIDAutoFix.log`. The log presentation is inspired by Dopamine.
 
 The Settings screen supports a Dark/Light interface mode, color presets (`Dopamine`, `ElleKit`, `Deep Blue Sky`, `Blood Sky`, `Desert Dusk`), an accent hue slider, kernelcache import, iOS 17 offset application/editing, write mode selection, logical write-window size and optional audit-token patching. The base mode controls background, cards, text, shadows and system controls; the preset and hue layer the accent on top of either mode. All appearance changes are applied live and persisted. Current settings, appearance mode, theme and hue are logged at every install start.
 
