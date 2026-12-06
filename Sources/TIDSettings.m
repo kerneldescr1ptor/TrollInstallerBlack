@@ -8,6 +8,7 @@ NSString * const TIDSettingPatchAuditTokenKey = @"TID.patchAuditToken";
 NSString * const TIDSettingThemeKey = @"TID.theme";
 NSString * const TIDSettingAccentHueKey = @"TID.accentHue";
 NSString * const TIDSettingAppearanceModeKey = @"TID.appearanceMode";
+NSString * const TIDSandboxBypassModeKey = @"TID.sandboxBypassMode";
 
 NSString * const TIDSettingProcROOffsetKey = @"TID.offset.proc.proc_ro";
 NSString * const TIDSettingProcPIDOffsetKey = @"TID.offset.proc.pid";
@@ -111,6 +112,9 @@ static NSDictionary<NSString *, NSNumber *> *TIDDefaultOffsets(void)
     if ([self.defaults objectForKey:TIDSettingPatchAuditTokenKey] == nil) {
         [self.defaults setBool:NO forKey:TIDSettingPatchAuditTokenKey];
     }
+    if ([self.defaults objectForKey:TIDSandboxBypassModeKey] == nil) {
+        [self.defaults setInteger:TIDSandboxBypassModeAuto forKey:TIDSandboxBypassModeKey];
+    }
     if ([self.defaults objectForKey:TIDSettingThemeKey] == nil) {
         [self.defaults setObject:TIDDefaultThemeIdentifier forKey:TIDSettingThemeKey];
     }
@@ -211,6 +215,25 @@ static NSDictionary<NSString *, NSNumber *> *TIDDefaultOffsets(void)
     [self setBool:patchAuditToken forKey:TIDSettingPatchAuditTokenKey];
 }
 
+- (TIDSandboxBypassMode)sandboxBypassMode
+{
+    NSInteger raw = [self.defaults integerForKey:TIDSandboxBypassModeKey];
+    if (raw < TIDSandboxBypassModeAuto || raw > TIDSandboxBypassModeExtensionChain) {
+        return TIDSandboxBypassModeAuto;
+    }
+    return (TIDSandboxBypassMode)raw;
+}
+
+- (void)setSandboxBypassMode:(TIDSandboxBypassMode)sandboxBypassMode
+{
+    TIDSandboxBypassMode value = sandboxBypassMode;
+    if (value < TIDSandboxBypassModeAuto || value > TIDSandboxBypassModeExtensionChain) {
+        value = TIDSandboxBypassModeAuto;
+    }
+    [self.defaults setInteger:value forKey:TIDSandboxBypassModeKey];
+    [self.defaults synchronize];
+}
+
 - (NSString *)themeIdentifier
 {
     NSString *value = [self.defaults stringForKey:TIDSettingThemeKey];
@@ -285,10 +308,14 @@ static NSDictionary<NSString *, NSNumber *> *TIDDefaultOffsets(void)
     if (self.writeMode == TIDUcredWriteModeBlock32) mode = @"block32";
     if (self.writeMode == TIDUcredWriteModeCustom) mode = @"custom";
     NSString *appearance = self.appearanceMode == TIDAppearanceModeLight ? @"light" : @"dark";
+    NSString *sbx = @"auto";
+    if (self.sandboxBypassMode == TIDSandboxBypassModeLabelSlot) sbx = @"label-slot";
+    if (self.sandboxBypassMode == TIDSandboxBypassModeLabelSlotBoth) sbx = @"label-both";
+    if (self.sandboxBypassMode == TIDSandboxBypassModeExtensionChain) sbx = @"ext-chain";
     return [NSString stringWithFormat:
-            @"mode=%@ start=0x%x bytes=%u dopamineCompat=%d auditToken=%d kernelOffsets=%d appearance=%@ theme=%@ hue=%.3f procRO=0x%x ucred=0x%x uid=0x%x labelSlot=0x%x procSVUID=0x%x",
+            @"mode=%@ start=0x%x bytes=%u dopamineCompat=%d auditToken=%d sbx=%@ kernelOffsets=%d appearance=%@ theme=%@ hue=%.3f procRO=0x%x ucred=0x%x uid=0x%x labelSlot=0x%x procSVUID=0x%x",
             mode, self.customStart, self.customBytes,
-            self.dopamineCompat ? 1 : 0, self.patchAuditToken ? 1 : 0,
+            self.dopamineCompat ? 1 : 0, self.patchAuditToken ? 1 : 0, sbx,
             self.kernelCacheOffsets ? 1 : 0, appearance, self.themeIdentifier, (double)self.accentHue,
             [self offsetForKey:TIDSettingProcROOffsetKey default:0x18],
             [self offsetForKey:TIDSettingProcROUcredOffsetKey default:0x20],
@@ -306,7 +333,7 @@ static NSDictionary<NSString *, NSNumber *> *TIDDefaultOffsets(void)
 {
     NSArray *keys = @[
         TIDSettingWriteModeKey, TIDSettingCustomStartKey, TIDSettingCustomBytesKey,
-        TIDSettingDopamineCompatKey, TIDSettingPatchAuditTokenKey,
+        TIDSettingDopamineCompatKey, TIDSettingPatchAuditTokenKey, TIDSandboxBypassModeKey,
         TIDSettingThemeKey, TIDSettingAccentHueKey, TIDSettingAppearanceModeKey,
         TIDSettingKernelCacheOffsetsKey, TIDSettingKernelVersionKey
     ];

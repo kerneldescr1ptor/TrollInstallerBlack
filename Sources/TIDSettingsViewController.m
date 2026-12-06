@@ -92,7 +92,7 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
     switch (section) {
         case TIDSettingsSectionAppearance: return [TIDTheme presetIdentifiers].count + 2; // mode + presets + hue
         case TIDSettingsSectionKernel: return 4; // import, status, resolve, clear
-        case TIDSettingsSectionEscalation: return 4; // exploit, bypass, proc svuid/svgid, audit token
+        case TIDSettingsSectionEscalation: return 5; // exploit, bypass, sandbox, proc svuid/svgid, audit token
         case TIDSettingsSectionWindow: return 3; // start, bytes, primitive note
         case TIDSettingsSectionOffsets: return self.offsetRows.count;
         case TIDSettingsSectionReset: return 1;
@@ -207,6 +207,17 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
         case TIDUcredWriteModeCustom: return TIDLocalized(@"writeModeCustom");
         case TIDUcredWriteModeDopamine:
         default: return TIDLocalized(@"writeModeDopamine");
+    }
+}
+
+- (NSString *)sandboxModeName:(TIDSandboxBypassMode)mode
+{
+    switch (mode) {
+        case TIDSandboxBypassModeLabelSlot: return TIDLocalized(@"sandboxLabelSlot");
+        case TIDSandboxBypassModeLabelSlotBoth: return TIDLocalized(@"sandboxLabelBoth");
+        case TIDSandboxBypassModeExtensionChain: return TIDLocalized(@"sandboxExtChain");
+        case TIDSandboxBypassModeAuto:
+        default: return TIDLocalized(@"sandboxAuto");
     }
 }
 
@@ -358,7 +369,14 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
             cell.selectionStyle = UITableViewCellSelectionStyleDefault;
             return cell;
         }
-        BOOL isProcSwitch = (indexPath.row == 2);
+        if (indexPath.row == 2) {
+            cell.textLabel.text = TIDLocalized(@"sandboxRow");
+            cell.accessoryView = [self valueLabelWithText:[self sandboxModeName:settings.sandboxBypassMode]];
+            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+            cell.selectionStyle = UITableViewCellSelectionStyleDefault;
+            return cell;
+        }
+        BOOL isProcSwitch = (indexPath.row == 3);
         cell.textLabel.text = isProcSwitch ? TIDLocalized(@"dopamineCompat") : TIDLocalized(@"patchAuditToken");
         cell.accessoryView = [self themedSwitchWithTag:isProcSwitch ? 811 : 812
                                                    on:isProcSwitch ? settings.dopamineCompat : settings.patchAuditToken];
@@ -424,6 +442,7 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
         UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
         if (indexPath.row == 0) [self showExploitChooserFromView:cell ?: self.view];
         if (indexPath.row == 1) [self showBypassChooserFromView:cell ?: self.view];
+        if (indexPath.row == 2) [self showSandboxChooserFromView:cell ?: self.view];
         return;
     }
     if (indexPath.section == TIDSettingsSectionKernel) {
@@ -458,16 +477,22 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
         TIDLocalized(@"exploitOnly"), TIDLocalized(@"exploitUnavailable")];
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:TIDLocalized(@"exploitTitle")
         message:message preferredStyle:UIAlertControllerStyleActionSheet];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Lara DarkSword (active)"
+
+    [alert addAction:[UIAlertAction actionWithTitle:@"Lara DarkSword (active, 17.0-17.3.1)"
         style:UIAlertActionStyleDefault handler:nil]];
-    UIAlertAction *badRecovery = [UIAlertAction actionWithTitle:@"badRecovery (iOS 15.0-15.4.1)"
-        style:UIAlertActionStyleDefault handler:nil];
-    badRecovery.enabled = NO;
-    [alert addAction:badRecovery];
-    UIAlertAction *relaxin = [UIAlertAction actionWithTitle:@"Relaxin SPTM/PPL (not included)"
-        style:UIAlertActionStyleDefault handler:nil];
-    relaxin.enabled = NO;
-    [alert addAction:relaxin];
+
+    NSArray<NSString *> *disabled = @[
+        @"kfd (not included)",
+        @"badRecovery (iOS 15.0-15.4.1 only)",
+        @"multicast_bytecopy (not included)",
+        @"weightBufs (not included)",
+        @"Relaxin SPTM/PPL (not included)"
+    ];
+    for (NSString *title in disabled) {
+        UIAlertAction *action = [UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:nil];
+        action.enabled = NO;
+        [alert addAction:action];
+    }
     [alert addAction:[UIAlertAction actionWithTitle:TIDLocalized(@"cancel")
         style:UIAlertActionStyleCancel handler:nil]];
     [self presentChooser:alert fromView:view];
@@ -492,6 +517,36 @@ typedef NS_ENUM(NSInteger, TIDSettingsSection) {
         NSString *title = [prefix stringByAppendingString:titles[i]];
         [alert addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             settings.writeMode = mode;
+            [settings save];
+            [self.tableView reloadData];
+        }]];
+    }
+    [alert addAction:[UIAlertAction actionWithTitle:TIDLocalized(@"cancel")
+        style:UIAlertActionStyleCancel handler:nil]];
+    [self presentChooser:alert fromView:view];
+}
+
+- (void)showSandboxChooserFromView:(UIView *)view
+{
+    TIDSettings *settings = [TIDSettings shared];
+    TIDSandboxBypassMode current = settings.sandboxBypassMode;
+    NSString *message = [NSString stringWithFormat:TIDLocalized(@"sandboxCurrent"),
+                         [self sandboxModeName:current]];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:TIDLocalized(@"sandboxTitle")
+        message:message preferredStyle:UIAlertControllerStyleActionSheet];
+
+    NSArray<NSNumber *> *modes = @[
+        @(TIDSandboxBypassModeAuto),
+        @(TIDSandboxBypassModeLabelSlot),
+        @(TIDSandboxBypassModeLabelSlotBoth),
+        @(TIDSandboxBypassModeExtensionChain)
+    ];
+    for (NSNumber *modeNum in modes) {
+        TIDSandboxBypassMode mode = (TIDSandboxBypassMode)modeNum.integerValue;
+        NSString *prefix = (mode == current) ? @"[x] " : @"[ ] ";
+        NSString *title = [prefix stringByAppendingString:[self sandboxModeName:mode]];
+        [alert addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            settings.sandboxBypassMode = mode;
             [settings save];
             [self.tableView reloadData];
         }]];

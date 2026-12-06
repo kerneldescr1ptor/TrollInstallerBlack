@@ -13,6 +13,13 @@ typedef NS_ENUM(NSInteger, TIDAppearanceMode) {
     TIDAppearanceModeLight = 1
 };
 
+typedef NS_ENUM(NSInteger, TIDSandboxBypassMode) {
+    TIDSandboxBypassModeAuto          = 0, // label slot(s), then extension-chain fallback
+    TIDSandboxBypassModeLabelSlot     = 1, // configured label slot only
+    TIDSandboxBypassModeLabelSlotBoth = 2, // try 0x10 and 0x8
+    TIDSandboxBypassModeExtensionChain = 3 // Lara sbx_escape() extension chain (experimental)
+};
+
 extern NSString * const TIDSettingWriteModeKey;
 extern NSString * const TIDSettingCustomStartKey;
 extern NSString * const TIDSettingCustomBytesKey;
@@ -21,6 +28,7 @@ extern NSString * const TIDSettingPatchAuditTokenKey;
 extern NSString * const TIDSettingThemeKey;
 extern NSString * const TIDSettingAccentHueKey;
 extern NSString * const TIDSettingAppearanceModeKey;
+extern NSString * const TIDSandboxBypassModeKey;
 
 extern NSString * const TIDSettingProcROOffsetKey;
 extern NSString * const TIDSettingProcPIDOffsetKey;
@@ -50,6 +58,7 @@ extern NSString * const TIDSettingKernelVersionKey;
 @property (nonatomic, assign) uint32_t customBytes;
 @property (nonatomic, assign) BOOL dopamineCompat;
 @property (nonatomic, assign) BOOL patchAuditToken;
+@property (nonatomic, assign) TIDSandboxBypassMode sandboxBypassMode;
 @property (nonatomic, copy) NSString *themeIdentifier;
 @property (nonatomic, assign) CGFloat accentHue;
 @property (nonatomic, assign) TIDAppearanceMode appearanceMode;
