@@ -199,11 +199,13 @@ static void TIDThemePostChange(void)
 
 + (UIColor *)backgroundColor
 {
-	NSDictionary *preset = TIDThemePresetForIdentifier([self currentPresetIdentifier]);
-	CGFloat hue = [preset[@"backgroundHue"] floatValue];
-	CGFloat saturation = [preset[@"backgroundSaturation"] floatValue];
-	if (TIDThemeIsLightMode()) return TIDThemeColor(hue, saturation * 0.28f, 0.985f, 1.0f);
-	return TIDThemeColor(hue, saturation, 0.055f, 1.0f);
+	if (TIDThemeIsLightMode()) {
+		NSDictionary *preset = TIDThemePresetForIdentifier([self currentPresetIdentifier]);
+		CGFloat hue = [preset[@"backgroundHue"] floatValue];
+		CGFloat saturation = [preset[@"backgroundSaturation"] floatValue];
+		return TIDThemeColor(hue, saturation * 0.28f, 0.985f, 1.0f);
+	}
+	return [UIColor colorWithWhite:0.0f alpha:1.0f];
 }
 
 + (NSArray<UIColor *> *)backgroundGradientColors
@@ -219,20 +221,25 @@ static void TIDThemePostChange(void)
 		];
 	}
 	return @[
-		TIDThemeColor(hue, saturation, 0.055f, 1.0f),
-		TIDThemeColor(hue + 0.02f, saturation * 0.92f, 0.095f, 1.0f),
-		TIDThemeColor(hue - 0.02f, saturation * 0.86f, 0.038f, 1.0f)
+		[UIColor colorWithWhite:0.0f alpha:1.0f],
+		TIDThemeColor(hue, saturation * 0.35f, 0.05f, 1.0f),
+		[UIColor colorWithWhite:0.0f alpha:1.0f]
 	];
 }
 
 + (NSArray<UIColor *> *)ambientGlowColors
 {
 	UIColor *accent = [self accentColor];
-	CGFloat first = TIDThemeIsLightMode() ? 0.12f : 0.20f;
-	CGFloat second = TIDThemeIsLightMode() ? 0.045f : 0.07f;
+	if (TIDThemeIsLightMode()) {
+		return @[
+			[accent colorWithAlphaComponent:0.12f],
+			[accent colorWithAlphaComponent:0.045f],
+			[accent colorWithAlphaComponent:0.0f]
+		];
+	}
 	return @[
-		[accent colorWithAlphaComponent:first],
-		[accent colorWithAlphaComponent:second],
+		[accent colorWithAlphaComponent:0.10f],
+		[accent colorWithAlphaComponent:0.03f],
 		[accent colorWithAlphaComponent:0.0f]
 	];
 }
@@ -240,18 +247,18 @@ static void TIDThemePostChange(void)
 + (UIColor *)cardColor
 {
 	if (TIDThemeIsLightMode()) return [UIColor colorWithWhite:1.0f alpha:0.82f];
-	return [UIColor colorWithWhite:1.0f alpha:0.055f];
+	return [UIColor colorWithWhite:0.04f alpha:0.98f];
 }
 
 + (UIColor *)cardBorderColor
 {
-	return [[self accentColor] colorWithAlphaComponent:TIDThemeIsLightMode() ? 0.28f : 0.20f];
+	return [[self accentColor] colorWithAlphaComponent:TIDThemeIsLightMode() ? 0.28f : 0.42f];
 }
 
 + (UIColor *)pillColor
 {
 	if (TIDThemeIsLightMode()) return [UIColor colorWithWhite:0.0f alpha:0.045f];
-	return [UIColor colorWithWhite:1.0f alpha:0.075f];
+	return [UIColor colorWithWhite:0.10f alpha:0.98f];
 }
 
 + (UIColor *)textColor
