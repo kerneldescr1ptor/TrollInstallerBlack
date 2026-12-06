@@ -483,7 +483,7 @@ static NSArray *TIDCGColorsFromColors(NSArray<UIColor *> *colors)
 	self.statusDot.layer.shadowRadius = 4;
 	self.statusDot.layer.shadowOffset = CGSizeZero;
 
-	if (TIDThemeIsLightMode()) {
+	if ([TIDTheme appearanceMode] == TIDAppearanceModeLight) {
 		self.installGradient.colors = TIDCGColorsFromColors([TIDTheme installGradientColors]);
 		self.installShineLayer.colors = TIDCGColorsFromColors([TIDTheme installShineColors]);
 		[self.installButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
